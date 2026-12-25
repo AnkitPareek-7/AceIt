@@ -1,0 +1,16 @@
+{
+  "name": "aceit-habit-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AceIt is a simple habit tracker with a monthly grid, progress charts and a custom-days target progress.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --input-type=module -e \"import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; execFileSync(process.execPath, ['--check', 'server.js'], { stdio: 'inherit' }); for (const f of fs.readdirSync('src/js').filter(x => x.endsWith('.js'))) execFileSync(process.execPath, ['--check', 'src/js/' + f], { stdio: 'inherit' });\""
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

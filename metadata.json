@@ -1,0 +1,5 @@
+{
+  "name": "AceIt",
+  "description": "AceIt is a simple habit tracker with a monthly grid, progress charts and a custom-days target progress.",
+  "requestFramePermissions": []
+}
