@@ -1,7 +1,7 @@
 /* Daily Quests panel: temporal read-only/plan modes, carry-over, priority flags & 2x2 Execution Metrics */
 import { $, COLOR_VARS, DATE_RE, FOCUS_KEY, ID_RE, ITEM_MAX, esc, fmt, keyOf, parseKey, todayDate, uid } from './config.js';
 import { lsSet, readJSON } from './storage.js';
-import { showUndo, triggerAnim } from './feedback.js';
+import { animateStatNumber, showUndo, triggerAnim } from './feedback.js';
 import { computeFocusStats } from './focus-stats.js';
 
 function cleanList(list) {
@@ -109,7 +109,7 @@ function updateBox(id, { label, sub, rate, title }, celebrate) {
   const next = rate ?? 0;
   box.querySelector('.sb-label').textContent = label;
   box.querySelector('.sb-sub').textContent = sub;
-  value.innerHTML = rate === null || rate === undefined ? '\u2013' : `${+rate.toFixed(1)}<span class="sb-unit">%</span>`;
+  animateStatNumber(value, rate, { unitHtml: '<span class="sb-unit">%</span>' });
   box.title = title;
   box.dataset.rate = next;
   fill.style.width = `${next}%`;
@@ -132,6 +132,9 @@ function renderSummary(celebrate = false) {
     rate: s.day.rate,
     title: s.day.items ? `${dayLabel}: ${s.day.done} of ${plural(s.day.items, 'item')} (${fmt(s.day.rate)})` : `${dayLabel}: no items`
   }, celebrate);
+
+  const headLine = $('focusProgressLine');
+  if (headLine) headLine.style.width = `${s.day.rate ?? 0}%`;
 
   updateBox('sbPrior', {
     label: 'Prior Active',

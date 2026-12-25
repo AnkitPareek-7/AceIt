@@ -43,20 +43,28 @@ function applyAccent(hex) {
   const [r, g, b] = hexToRgb(hex);
   const [h, s, l] = rgbToHsl(r, g, b);
   const root = document.documentElement.style;
+  const c2 = hsl(h + 24, Math.min(100, s + 4), Math.min(68, l + 4));
+  const c3 = hsl(h - 24, s, Math.max(46, l - 4));
+  const c4 = hsl(h + 44, Math.max(48, s - 6), Math.min(72, l + 6));
+  const c5 = hsl(h - 44, Math.max(48, s - 6), Math.min(68, l + 2));
+
   root.setProperty('--emerald', hex);
-  root.setProperty('--emerald-soft', `rgba(${r}, ${g}, ${b}, 0.11)`);
+  root.setProperty('--emerald-soft', `rgba(${r}, ${g}, ${b}, 0.10)`);
   root.setProperty('--emerald-glow', `rgba(${r}, ${g}, ${b}, 0.34)`);
-  root.setProperty('--emerald-dim', `rgba(${r}, ${g}, ${b}, 0.45)`);
-  root.setProperty('--rule-strong', `rgba(${r}, ${g}, ${b}, 0.28)`);
-  root.setProperty('--dot-tint', `rgba(${r}, ${g}, ${b}, 0.055)`);
+  root.setProperty('--emerald-dim', `rgba(${r}, ${g}, ${b}, 0.50)`);
+  root.setProperty('--glow-title', `rgba(${r}, ${g}, ${b}, 0.21)`);
+  root.setProperty('--glow-ambient', `rgba(${r}, ${g}, ${b}, 0.13)`);
+  root.setProperty('--glow-secondary', `color-mix(in srgb, ${c4} 13%, transparent)`);
+  root.setProperty('--glow-tertiary', `color-mix(in srgb, ${c5} 9.5%, transparent)`);
+  root.setProperty('--rule-strong', `rgba(${r}, ${g}, ${b}, 0.26)`);
   root.setProperty('--on-emerald', contrastInk(r, g, b));
 
   // Cohesive 5-tone palette derived from the chosen asset color
   root.setProperty('--c1', hex);
-  root.setProperty('--c2', hsl(h + 22, s, Math.min(72, l + 4)));
-  root.setProperty('--c3', hsl(h - 22, s, Math.max(46, l - 4)));
-  root.setProperty('--c4', hsl(h + 40, Math.max(45, s - 8), Math.min(74, l + 6)));
-  root.setProperty('--c5', hsl(h - 40, Math.max(45, s - 8), Math.min(70, l + 2)));
+  root.setProperty('--c2', c2);
+  root.setProperty('--c3', c3);
+  root.setProperty('--c4', c4);
+  root.setProperty('--c5', c5);
 
   const swatch = $('colorBtnSwatch');
   if (swatch) swatch.style.background = hex;

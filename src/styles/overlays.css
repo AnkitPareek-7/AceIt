@@ -13,19 +13,19 @@
 }
 
 .dialog {
-  width: min(440px, calc(100vw - 32px));
+  width: min(448px, calc(100vw - 32px));
   padding: 0;
-  border: 1px solid var(--rule-strong);
-  border-top: 2px solid var(--emerald);
+  border: 1px solid var(--rule-hover);
+  border-top: 1px solid var(--rule-strong);
   border-radius: 0;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 96%, #000);
   color: var(--ink);
   box-shadow: var(--shadow-modal);
 }
 
-.dialog[open] { animation: dialogIn 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes dialogIn { from { opacity: 0; transform: translateY(6px); } }
-.dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.dialog[open] { animation: dialogIn 0.18s var(--ease-out); }
+@keyframes dialogIn { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
+.dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .dialog [hidden], .toast[hidden] { display: none !important; }
 
 .dialog-box { display: block; padding: 20px; }
@@ -339,10 +339,9 @@
 /* Data Backup Dialog */
 .data-status {
   margin: 0 0 12px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   background: var(--well);
   border: 1px solid var(--rule);
-  border-left: 1px solid var(--rule-strong);
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--ink-soft);

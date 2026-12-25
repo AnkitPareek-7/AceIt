@@ -1,4 +1,4 @@
-/* Focus List panel & 2x2 Execution Metrics summary */
+/* Daily Quests hairline list, mode/carry bars & open-cell 2x2 Execution Metrics */
 
 .entry-form {
   flex: none;
@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px 6px 10px;
+  padding: 7px 9px 7px 11px;
   background: var(--well);
   border: 1px solid var(--rule);
   font-family: var(--font-mono);
@@ -34,8 +34,8 @@
 
 .mode-tag {
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-dim);
 }
@@ -56,8 +56,8 @@
 }
 
 .entry-form .primary-btn {
-  height: 30px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 14px;
   border-width: 0 0 0 1px;
 }
 
@@ -68,42 +68,44 @@
   padding-right: 2px;
 }
 
+/* Hairline-separated list (no cluttered box-in-box nesting) */
 .focus-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-top: 1px solid var(--rule);
 }
 
 .focus-item {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding-right: 6px;
-  background: var(--well);
-  border: 1px solid var(--rule);
+  padding-right: 4px;
+  background: transparent;
+  border-bottom: 1px solid var(--cell-line);
   border-radius: 0;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
+  transition: background-color 0.15s var(--ease-out);
 }
 
-.focus-item:hover { border-color: var(--rule-strong); }
+.focus-item:hover {
+  background: rgba(236, 245, 240, 0.025);
+}
 
 .focus-item.is-done {
-  background: color-mix(in srgb, var(--tc, var(--emerald)) 9%, var(--well));
-  border-color: color-mix(in srgb, var(--tc, var(--emerald)) 38%, var(--rule));
+  background: color-mix(in srgb, var(--tc, var(--emerald)) 4%, transparent);
 }
 
 .focus-item:has(.focus-check:focus-visible) {
   outline: 2px solid var(--emerald);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-.focus-item.celebrate { animation: rowFlash 0.5s ease-out; }
+.focus-item.celebrate { animation: rowFlash 0.48s var(--ease-out); }
 @keyframes rowFlash {
   0%, 100% { filter: brightness(1); }
-  35%      { filter: brightness(1.28); box-shadow: 0 0 16px color-mix(in srgb, var(--tc, var(--emerald)) 38%, transparent); }
+  35%      { background: color-mix(in srgb, var(--tc, var(--emerald)) 14%, transparent); }
 }
 
 .focus-toggle {
@@ -111,8 +113,8 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 6px 9px 10px;
+  gap: 11px;
+  padding: 10px 6px 10px 4px;
   cursor: pointer;
   user-select: none;
 }
@@ -121,19 +123,20 @@
   flex: none;
   width: 14px;
   height: 14px;
-  border: 1px solid color-mix(in srgb, var(--tc, var(--emerald)) 65%, var(--rule));
+  border: 1px solid color-mix(in srgb, var(--tc, var(--emerald)) 55%, var(--rule-hover));
   border-radius: 0;
-  background: transparent;
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
 }
 
 .focus-item.is-done .focus-box {
-  background: var(--tc, var(--emerald));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc, var(--emerald)) 92%, #fff), var(--tc, var(--emerald)));
   border-color: transparent;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--tc, var(--emerald)) 42%, transparent);
+  box-shadow: 0 0 10px -1px color-mix(in srgb, var(--tc, var(--emerald)) 45%, transparent);
 }
 
 .focus-item.is-done .focus-box::after {
@@ -148,8 +151,10 @@
 .focus-text {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
-  line-height: 1.3;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.32;
   color: var(--ink);
   word-break: break-word;
 }
@@ -157,45 +162,12 @@
 .focus-text.done {
   text-decoration: line-through;
   text-decoration-color: var(--emerald-dim);
-  color: var(--ink-dim);
+  color: var(--ink-muted);
 }
 
-.focus-drop {
-  flex: none;
-  border: 0;
-  background: none;
-  color: var(--ink-dim);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 0;
-  opacity: 0.45;
-  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-}
-
-.focus-item:hover .focus-drop,
-.focus-drop:focus-visible { opacity: 1; }
-.focus-drop:hover { color: var(--danger); background: var(--danger-bg); }
-
-.focus-item.is-readonly .focus-toggle {
-  cursor: default;
-}
-
-.focus-item.is-readonly .focus-box {
-  opacity: 0.6;
-}
-
-.focus-item.prio-high:not(.is-done) {
-  border-left: 2px solid var(--danger);
-}
-
-.focus-item.prio-low:not(.is-done) .focus-text {
-  color: var(--ink-dim);
-}
+.focus-item.is-readonly .focus-toggle { cursor: default; }
+.focus-item.is-readonly .focus-box { opacity: 0.55; }
+.focus-item.prio-low:not(.is-done) .focus-text { color: var(--ink-dim); }
 
 .prio-tag {
   flex: none;
@@ -206,33 +178,61 @@
 }
 
 .prio-tag.is-high { color: var(--danger); }
-.prio-tag.is-low { color: var(--ink-dim); opacity: 0.7; }
+.prio-tag.is-low { color: var(--ink-muted); }
+
+.focus-drop {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 5px 7px;
+  border-radius: 0;
+  opacity: 0;
+  transition: opacity 0.14s var(--ease-out), color 0.14s var(--ease-out), background-color 0.14s var(--ease-out);
+}
+
+.focus-item:hover .focus-drop,
+.focus-drop:focus-visible { opacity: 1; }
+.focus-drop:hover { color: var(--danger); background: var(--danger-bg); }
 
 .focus-empty {
-  padding: 28px 12px;
+  padding: 36px 14px;
   text-align: center;
-  background: var(--well);
-  border: 1px dashed var(--rule-strong);
-  border-radius: 0;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  background-color: var(--well);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(236, 245, 240, 0.01) 0px,
+    rgba(236, 245, 240, 0.01) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-body);
+  font-size: 12px;
   color: var(--ink-dim);
 }
 
 .empty-hint {
   display: inline-block;
   margin-top: 6px;
-  font-size: 9px;
-  opacity: 0.75;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--ink-muted);
 }
 
 .empty-action {
-  margin-top: 12px;
+  margin-top: 14px;
   display: flex;
   justify-content: center;
 }
 
-/* Execution Metrics 2x2 */
+/* Open-Cell 2x2 Execution Metrics Grid */
 .summary-block {
   flex: none;
   padding-top: 12px;
@@ -245,8 +245,8 @@
 .kicker {
   font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-dim);
 }
@@ -254,7 +254,9 @@
 .stat-boxes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  gap: 1px;
 }
 
 .stat-box {
@@ -262,22 +264,25 @@
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
-  padding: 10px 11px;
+  padding: 11px 13px;
   background: var(--well);
-  border: 1px solid var(--rule);
+  border: 0;
   border-radius: 0;
 }
 
 .stat-box.is-today {
-  border-color: var(--emerald-dim);
-  background: color-mix(in srgb, var(--emerald) 5%, var(--well));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--emerald) 7%, var(--well)),
+    var(--well)
+  );
 }
 
 .sb-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   font-family: var(--font-mono);
   font-size: 8.5px;
@@ -296,18 +301,19 @@
   flex: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--ink-muted);
 }
 
 .sb-value {
   display: flex;
   align-items: baseline;
   gap: 2px;
-  margin: 6px 0 7px;
+  margin: 7px 0 9px;
   font-family: var(--font-display);
-  font-size: 1.65rem;
+  font-size: 1.8rem;
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -316,7 +322,7 @@
 
 .sb-unit {
   font-family: var(--font-mono);
-  font-size: 0.46em;
+  font-size: 0.44em;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ink-dim);
@@ -324,24 +330,24 @@
 
 .metric-track {
   height: 2px;
-  background: var(--rule);
+  background: rgba(236, 245, 240, 0.07);
   overflow: visible;
 }
 
 .metric-fill {
   height: 100%;
-  background: var(--emerald);
-  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(90deg, var(--emerald-dim), var(--emerald));
+  transition: width 0.5s var(--ease-out);
 }
 
-.metric-fill.bar-up { animation: fillGlow 0.75s ease-out; }
+.metric-fill.bar-up { animation: fillGlow 0.72s var(--ease-out); }
 @keyframes fillGlow {
   0%, 100% { filter: brightness(1); }
-  40%      { filter: brightness(1.35); box-shadow: 0 0 10px var(--emerald); }
+  40%      { filter: brightness(1.35); box-shadow: 0 0 12px var(--emerald); }
 }
 
 @media (max-width: 1160px) {
-  .queue-scroll { max-height: 280px; }
+  .queue-scroll { max-height: 300px; }
 }
 
 @media (max-width: 780px) {

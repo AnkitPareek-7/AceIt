@@ -1,45 +1,56 @@
-/* Terminal color & typography tokens (default Lime accent) */
+/* Precision terminal tokens: obsidian depth, 2+1 typography & dynamic Lime accent */
 
 :root {
   color-scheme: dark;
 
   --font-display: 'Bricolage Grotesque', sans-serif;
-  --font-body: 'JetBrains Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --canvas: #050706;
-  --surface: #090c0a;
-  --well: #060807;
-  --head-fill: #0d1310;
+  --canvas: #040605;
+  --surface: #090c0b;
+  --surface-raised: #0d1210;
+  --well: #060908;
+  --head-fill: #0c110f;
 
-  --ink: #eaf7ef;
-  --ink-soft: #cde0d4;
-  --ink-dim: #739080;
-  --rule: rgba(234, 247, 239, 0.11);
-  --rule-strong: rgba(24, 255, 124, 0.3);
-  --cell-line: rgba(234, 247, 239, 0.055);
+  --ink: #ecf5f0;
+  --ink-soft: #c5d6cc;
+  --ink-dim: #7c9487;
+  --ink-muted: #566b60;
+
+  --rule: rgba(236, 245, 240, 0.085);
+  --rule-hover: rgba(236, 245, 240, 0.16);
+  --rule-strong: rgba(24, 255, 124, 0.24);
+  --cell-line: rgba(236, 245, 240, 0.045);
 
   --emerald: #18ff7c;
-  --emerald-soft: rgba(24, 255, 124, 0.11);
+  --emerald-soft: rgba(24, 255, 124, 0.10);
   --emerald-glow: rgba(24, 255, 124, 0.34);
-  --emerald-dim: rgba(24, 255, 124, 0.45);
-  --dot-tint: rgba(24, 255, 124, 0.055);
-  --on-emerald: #041008;
+  --emerald-dim: rgba(24, 255, 124, 0.50);
+  --glow-title: rgba(24, 255, 124, 0.21);
+  --glow-ambient: rgba(24, 255, 124, 0.13);
+  --glow-secondary: rgba(0, 201, 194, 0.12);
+  --glow-tertiary: rgba(184, 255, 56, 0.085);
+  --dot-tint: rgba(236, 245, 240, 0.04);
+  --on-emerald: #031008;
 
   --c1: #18ff7c;
-  --c2: #00d992;
-  --c3: #64ff4d;
-  --c4: #00c4b4;
-  --c5: #b4ff39;
+  --c2: #00dfa0;
+  --c3: #6eff52;
+  --c4: #00c9c2;
+  --c5: #b8ff38;
 
-  --cell-idle: rgba(234, 247, 239, 0.04);
-  --cell-border: rgba(234, 247, 239, 0.14);
-  --cell-rest-dot: rgba(234, 247, 239, 0.16);
+  --cell-idle: rgba(236, 245, 240, 0.032);
+  --cell-border: rgba(236, 245, 240, 0.11);
+  --cell-rest-dot: rgba(236, 245, 240, 0.14);
 
-  --danger: #ff5b62;
-  --danger-bg: rgba(255, 91, 98, 0.12);
-  --danger-text: #120406;
+  --danger: #ff6269;
+  --danger-bg: rgba(255, 98, 105, 0.11);
+  --danger-text: #140406;
 
-  --backdrop: rgba(1, 3, 2, 0.82);
-  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.9);
+  --backdrop: rgba(2, 4, 3, 0.78);
+  --shadow-panel: 0 18px 48px -24px rgba(0, 0, 0, 0.85);
+  --shadow-modal: 0 32px 96px rgba(0, 0, 0, 0.92);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }

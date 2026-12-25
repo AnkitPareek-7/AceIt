@@ -7,7 +7,7 @@ import {
   fitDays, loadAnchorDate, loadRoutines, makeRoutine, saveAnchorDate, saveRoutines, sortDays
 } from './routine-data.js';
 import { cellState, rangeStats, startOf, streakStats } from './routine-stats.js';
-import { showUndo, triggerAnim } from './feedback.js';
+import { animateStatNumber, showUndo, triggerAnim } from './feedback.js';
 
 const cadenceLabel = (n) => (n === 7 ? 'Daily (7 days / wk)' : n === 1 ? '1 day / wk' : `${n} days / wk`);
 const abbr = (d) => WEEK.find((w) => w.d === d).n.slice(0, 3);
@@ -108,14 +108,14 @@ function renderMatrix(c) {
     const partial = r.days.length < 7;
     const st = streakStats(r, anchorDate, today);
     const sTitle = `Current streak: ${st.current} active ${st.current === 1 ? 'day' : 'days'} · Best: ${st.best}`;
-    return `<tr class="r-row" style="--c:${colorAt(i)}"><td class="name"><div class="name-row"><span class="tag">${esc(r.name)}</span><span class="name-badges"><span class="streak-tag${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" title="${sTitle}">${st.current}d</span><span class="goal"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
+    return `<tr class="r-row" style="--c:${colorAt(i)}"><td class="name"><div class="name-row"><span class="tag">${esc(r.name)}</span><span class="name-meta"><span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
   }).join('');
 
   grid += routines.map((r, i) => `<tr class="r-row" style="--c:${colorAt(i)}">` + days.map((d) => {
     const key = dayKey(c, d);
     const state = cellState(r, new Date(c.y, c.m, d), anchorDate, today);
     const off = state === 'locked' || state === 'future' || state === 'rest';
-    const cls = [wstart(d), state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
+    const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
     return `<td class="${cls}"${CELL_NOTE[state] ? ` title="${CELL_NOTE[state]}"` : ''}><input type="checkbox" class="check" data-id="${r.id}" data-key="${key}" ${r.done[key] ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key}"></td>`;
   }).join('') + '</tr>').join('');
 
@@ -146,7 +146,8 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
   const el = $(chartId);
   const sig = JSON.stringify(entries.map((e, i) => `${i}:${e.label}`));
   const measured = entries.filter((e) => e.l !== '\u2013');
-  $(avgId).textContent = measured.length ? fmt(measured.reduce((s, e) => s + e.v, 0) / measured.length) : '\u2013';
+  const avgVal = measured.length ? measured.reduce((s, e) => s + e.v, 0) / measured.length : null;
+  animateStatNumber($(avgId), avgVal);
 
   if (el.dataset.sig === sig) {
     el.querySelectorAll('.bar').forEach((bar, i) => {
@@ -156,7 +157,13 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
       bar.title = e.t;
       bar.style.background = e.c;
       bar.style.setProperty('--bc', e.c);
-      bar.querySelector('span').textContent = e.l ?? fmt(e.v);
+      const valSpan = bar.querySelector('span');
+      if (e.l === '\u2013') {
+        delete valSpan.dataset.num;
+        valSpan.textContent = '\u2013';
+      } else {
+        animateStatNumber(valSpan, e.v, { duration: 360 });
+      }
       bar.style.height = `${e.v}%`;
       if (celebrate && e.v > was + 0.01) triggerAnim(bar, 'bar-up');
     });
@@ -165,7 +172,7 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
 
   el.dataset.sig = sig;
   el.innerHTML = entries.length ? entries.map((e) =>
-    `<div class="group"><div class="bars"><div class="bar" data-to="${e.v}" style="height:0%;background:${e.c};--bc:${e.c}" title="${esc(e.t)}"><span>${esc(e.l ?? fmt(e.v))}</span></div></div><label>${esc(e.label)}</label></div>`
+    `<div class="group"><div class="bars"><div class="bar" data-to="${e.v}" style="height:0%;background:${e.c};--bc:${e.c}" title="${esc(e.t)}"><span${e.l === '\u2013' ? '' : ` data-num="${e.v}"`}>${esc(e.l ?? fmt(e.v))}</span></div></div><label>${esc(e.label)}</label></div>`
   ).join('') : '<p class="chart-empty">Add a routine to view metrics.</p>';
 
   requestAnimationFrame(() => requestAnimationFrame(() => {

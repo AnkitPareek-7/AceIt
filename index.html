@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23060807'/%3E%3Crect x='2' y='2' width='28' height='2' fill='%2318ff7c'/%3E%3Ctext x='16' y='24' font-family='monospace' font-size='18' font-weight='700' text-anchor='middle' fill='%2318ff7c'%3EA%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="src/styles/tokens.css" />
   <link rel="stylesheet" href="src/styles/layout.css" />
   <link rel="stylesheet" href="src/styles/routines.css" />
@@ -19,7 +19,7 @@
   <div class="shell">
     <header class="masthead">
       <div class="masthead-left">
-        <span class="brand-accent" aria-hidden="true"></span>
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="brand-stack">
           <h1 class="wordmark">AceIt</h1>
           <span class="brand-tagline">Tracker Terminal<span class="term-cursor" aria-hidden="true">_</span></span>
@@ -139,6 +139,7 @@
             <button type="button" class="ctrl-btn sq-btn" id="focusNextBtn" title="Next date (])" aria-label="Next date">&rarr;</button>
             <button type="button" class="ctrl-btn today-btn" id="focusTodayBtn" title="Jump to today (T)">Today</button>
           </div>
+          <div class="head-progress" aria-hidden="true"><span id="focusProgressLine"></span></div>
         </div>
 
         <div id="focusModeBar" class="focus-mode-bar" hidden>
