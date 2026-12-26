@@ -1,11 +1,12 @@
 /* JSON backup/restore and CSV export for routines, quests & display settings */
 import {
-  $, ACCENT_KEY, DEFAULT_ACCENT, FOCUS_KEY, HEX_RE, WEEK, isRealDate, keyOf, todayDate
+  $, ACCENT_KEY, DEFAULT_ACCENT, FOCUS_KEY, HEX_RE, SAVED_COLORS_KEY, WEEK, isRealDate, keyOf, todayDate
 } from './config.js';
 import { lsGet, lsSet } from './storage.js';
 import { loadAnchorDate, loadRoutines, repairRoutines, saveAnchorDate, saveRoutines } from './routine-data.js';
 import { startOf, streakStats } from './routine-stats.js';
 import { loadPrefs, savePrefs } from './prefs.js';
+import { getSavedColors, repairSavedColors } from './accent.js';
 import { showNotice } from './feedback.js';
 
 function downloadFile(filename, content, mime) {
@@ -31,24 +32,32 @@ function buildCsv(routines, anchorDate) {
   const dateSet = new Set();
   for (const r of routines) {
     for (const k of Object.keys(r.done)) if (r.done[k]) dateSet.add(k);
+    if (r.values) for (const k of Object.keys(r.values)) if (r.values[k] > 0) dateSet.add(k);
   }
   const dates = [...dateSet].sort();
   const abbr = (d) => WEEK.find((w) => w.d === d)?.n.slice(0, 3) || '';
-  const header = ['Routine', 'Cadence', 'Start Date', 'Current Streak', 'Best Streak', 'Total Done', ...dates];
+  const header = ['Routine', 'Type', 'Unit', 'Goal', 'Cadence', 'Start Date', 'Current Streak', 'Best Streak', 'Total Done', ...dates];
   const rows = [header.map(csvCell).join(',')];
 
   for (const r of routines) {
     const streak = streakStats(r, anchorDate, today);
     const total = Object.values(r.done).filter(Boolean).length;
     const cadence = r.days.length === 7 ? 'Daily (7D)' : r.days.map(abbr).join(' ');
+    const isMeasure = r.type === 'measure';
     const line = [
       r.name,
+      isMeasure ? 'measure' : 'simple',
+      isMeasure ? (r.unit || '') : '',
+      isMeasure && r.goal ? r.goal : '',
       cadence,
       startOf(r, anchorDate),
       streak.current,
       streak.best,
       total,
-      ...dates.map((k) => (r.done[k] ? '1' : '0'))
+      ...dates.map((k) => {
+        if (isMeasure) return r.values?.[k] > 0 ? String(r.values[k]) : '0';
+        return r.done[k] ? '1' : '0';
+      })
     ];
     rows.push(line.map(csvCell).join(','));
   }
@@ -96,6 +105,7 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
       anchorDate: loadAnchorDate(),
       quests: repairFocusStore(parseFocusRaw()) || {},
       accent: lsGet(ACCENT_KEY) || DEFAULT_ACCENT,
+      savedColors: getSavedColors(),
       prefs: loadPrefs()
     };
     const stamp = keyOf(todayDate());
@@ -135,7 +145,7 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
         setStatus('Invalid backup file format.', true);
         return;
       }
-      const hasKnownField = ['routines', 'quests', 'anchorDate', 'accent', 'prefs'].some((k) => k in data);
+      const hasKnownField = ['routines', 'quests', 'anchorDate', 'accent', 'savedColors', 'prefs'].some((k) => k in data);
       if (!hasKnownField) {
         setStatus('No recognizable AceIt data found in file.', true);
         return;
@@ -165,6 +175,11 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
 
       if ('accent' in data && typeof data.accent === 'string' && HEX_RE.test(data.accent)) {
         lsSet(ACCENT_KEY, data.accent.toLowerCase());
+      }
+
+      if ('savedColors' in data) {
+        const fixedColors = repairSavedColors(data.savedColors);
+        if (fixedColors !== null) lsSet(SAVED_COLORS_KEY, JSON.stringify(fixedColors));
       }
 
       if ('prefs' in data && data.prefs && typeof data.prefs === 'object') {

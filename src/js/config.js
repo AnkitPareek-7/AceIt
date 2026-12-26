@@ -5,7 +5,9 @@ export const ROUTINES_KEY = 'evolve.v1';
 export const FOCUS_KEY = 'evolve.todos';
 export const ANCHOR_KEY = 'evolve.trackStart';
 export const ACCENT_KEY = 'aceit.accent';
+export const SAVED_COLORS_KEY = 'aceit.savedColors';
 export const PREFS_KEY = 'aceit.prefs';
+export const MAX_SAVED_COLORS = 8;
 
 export const DEFAULT_ACCENT = '#18ff7c';
 export const ACCENT_PRESETS = [

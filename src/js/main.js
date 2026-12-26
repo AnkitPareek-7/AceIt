@@ -1,6 +1,6 @@
 /* Entry point: boot modules, handle midnight rollover, keyboard shortcuts & cross-tab sync */
-import { ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, todayDate } from './config.js';
-import { initAccent, syncAccentFromStorage } from './accent.js';
+import { ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY, todayDate } from './config.js';
+import { initAccent, refreshAccent, syncAccentFromStorage } from './accent.js';
 import { initPrefs, syncPrefsFromStorage } from './prefs.js';
 import { initBackup } from './backup.js';
 import { hasUndo, hideToast, triggerUndo } from './feedback.js';
@@ -10,7 +10,7 @@ import {
 } from './focus-list.js';
 import './guide.js';
 
-initPrefs();
+initPrefs(() => refreshAccent());
 initAccent();
 initRoutines();
 initFocusList();
@@ -43,7 +43,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.addEventListener('focus', checkNewDay);
 
 window.addEventListener('storage', (e) => {
-  if (e.key !== null && ![ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, PREFS_KEY].includes(e.key)) return;
+  if (e.key !== null && ![ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY].includes(e.key)) return;
   hideToast();
   syncAllFromStorage();
 });

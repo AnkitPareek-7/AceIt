@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23060807'/%3E%3Crect x='2' y='2' width='28' height='2' fill='%2318ff7c'/%3E%3Ctext x='16' y='24' font-family='monospace' font-size='18' font-weight='700' text-anchor='middle' fill='%2318ff7c'%3EA%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="src/styles/tokens.css" />
   <link rel="stylesheet" href="src/styles/layout.css" />
   <link rel="stylesheet" href="src/styles/routines.css" />
@@ -26,9 +26,9 @@
         </div>
       </div>
       <div class="masthead-right">
-        <button type="button" class="icon-btn" id="colorBtn" title="Asset color & display" aria-label="Asset color and display" aria-haspopup="dialog">
+        <button type="button" class="icon-btn" id="colorBtn" title="Style & display" aria-label="Style and display" aria-haspopup="dialog">
           <span class="btn-swatch" id="colorBtnSwatch" aria-hidden="true"></span>
-          <span>Color</span>
+          <span>Style</span>
         </button>
         <button type="button" class="icon-btn" id="dataBtn" title="Export & import data" aria-label="Data backup and export" aria-haspopup="dialog">
           <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -61,7 +61,7 @@
           </div>
         </div>
 
-        <p id="anchorNote" class="timeline-note" role="status"></p>
+        <p id="anchorNote" class="timeline-note" role="status" hidden></p>
 
         <div class="matrix-stage">
           <div class="matrix-wrap" id="matrixWrap">
@@ -70,31 +70,22 @@
           </div>
           <div id="matrixEmpty" class="empty-setup" hidden>
             <div class="setup-row">
-              <div class="setup-copy">
-                <strong id="emptyTrackStatus">Set your tracking day</strong>
-                <span>Choose when your progress timeline begins.</span>
-              </div>
+              <strong id="emptyTrackStatus">Set your tracking day</strong>
               <button type="button" class="ctrl-btn" id="emptyTrackBtn">Set Tracking Date</button>
             </div>
             <div class="setup-row">
-              <div class="setup-copy">
-                <strong>Enter your Routine</strong>
-                <span>Add your first routine to populate the grid.</span>
-              </div>
+              <strong>Enter your Routine</strong>
               <button type="button" class="primary-btn" id="emptyAddBtn">+ New Routine</button>
             </div>
           </div>
-          <p class="scroll-hint">Scroll sideways to view every day in the month.</p>
+          <p id="scrollHint" class="scroll-hint" hidden>Scroll &rarr;</p>
         </div>
 
         <div class="metrics-strip">
           <div class="metrics-grid">
-            <article class="metric-card">
+            <article class="metric-card" title="Active days completed in the selected week">
               <div class="metric-top">
-                <div class="metric-copy">
-                  <h2>Week Index</h2>
-                  <p class="metric-note">Active days completed in the selected week.</p>
-                </div>
+                <h2>Week Index</h2>
                 <strong id="avgPulse" class="metric-avg">&ndash;</strong>
               </div>
               <div class="cycle-pager">
@@ -105,23 +96,17 @@
               <div id="pulseChart" class="chart"></div>
             </article>
 
-            <article class="metric-card">
+            <article class="metric-card" title="Completion across every active day this month">
               <div class="metric-top">
-                <div class="metric-copy">
-                  <h2>Month Index</h2>
-                  <p class="metric-note">Completion across every active day this month.</p>
-                </div>
+                <h2>Month Index</h2>
                 <strong id="avgMonth" class="metric-avg">&ndash;</strong>
               </div>
               <div id="monthChart" class="chart"></div>
             </article>
 
-            <article class="metric-card">
+            <article class="metric-card" title="Cumulative rate since start (off days excluded)">
               <div class="metric-top">
-                <div class="metric-copy">
-                  <h2>Consistency Measure</h2>
-                  <p class="metric-note">Cumulative rate since start. Off days excluded.</p>
-                </div>
+                <h2>Consistency Measure</h2>
                 <strong id="avgStreak" class="metric-avg">&ndash;</strong>
               </div>
               <div id="streakChart" class="chart"></div>
@@ -157,7 +142,8 @@
 
         <form id="focusForm" class="entry-form">
           <span class="prompt-glyph" aria-hidden="true">&gt;</span>
-          <input id="focusInput" placeholder="New item… (! high, ~ low)" maxlength="50" aria-label="New action item" required />
+          <input id="focusInput" placeholder="Add quest…" title="Prefix ! for high priority or ~ for low priority" maxlength="50" aria-label="New action item" required />
+          <kbd class="kbd-hint" aria-hidden="true">/</kbd>
           <button type="submit" class="primary-btn" title="Log item" aria-label="Log item">Log</button>
         </form>
 
@@ -166,7 +152,6 @@
         </div>
 
         <div class="summary-block">
-          <span class="kicker">Execution Metrics</span>
           <aside class="stat-boxes" role="group" aria-label="Daily quests summary for the date shown">
             <div class="stat-box is-today" id="sbDay">
               <div class="sb-top"><span class="sb-label"></span><span class="sb-sub"></span></div>
@@ -200,14 +185,21 @@
       <div class="guide-body">
         <h3>Sections</h3>
         <ul>
-          <li><strong>Protocols</strong>: one row per routine, one LED cell per day. Toggling a cell fills it with your asset color. Use the arrows to move between months.</li>
-          <li><strong>New, Modify &amp; Remove</strong>: give each routine a label (up to 30 characters) and pick its active weekdays. The compact code beside each label shows its cadence (e.g., MWF or 7D).</li>
+          <li><strong>Protocols</strong>: one row per routine, one cell per day. Toggling a cell fills it with the routine's asset color. Drag rows by their label (or use the arrows inside <em>Modify</em>) to reorder habits.</li>
+          <li><strong>New, Modify &amp; Remove</strong>: set a routine label (up to 30 chars), active weekdays, custom <strong>asset color</strong> (or leave on Auto), and <strong>type</strong>: <em>Simple</em> (check off done/not done) or <em>Measure</em> (log a numeric value with a unit and optional daily goal).</li>
           <li><strong>Tracking Date</strong>: set an overall start date. Earlier cells stay dimmed and all three metrics count forward from that day.</li>
           <li><strong>Daily Quests</strong>: past dates open read-only (click <em>Edit</em> to modify); future dates let you click <em>Plan Future Quest</em> to schedule ahead. Prefix with <code>!</code> for high or <code>~</code> for low priority, and carry unfinished items forward with one click.</li>
           <li><strong>Streaks</strong>: compact active-day streak tags appear beside each routine's cadence code (hover to see your best streak).</li>
-          <li><strong>Color &amp; Display</strong>: pick a custom accent color (default Lime) and toggle CRT scanlines or the blinking cursor.</li>
+          <li><strong>Style &amp; Theme</strong>: switch between <em>Dark (Default)</em> and <em>Light</em> themes, pick an asset color, and save up to <strong>8 custom colors</strong> (use <em>Save</em> to store the current picker color or <code>&times;</code> to delete one).</li>
           <li><strong>Data Backup</strong>: export/import full JSON backups or download routine history as CSV. Everything stays in your browser and syncs across tabs.</li>
         </ul>
+        <h3>Display Options</h3>
+        <dl>
+          <dt>CRT Scanlines</dt>
+          <dd>Adds a subtle horizontal phosphor scanline texture across the terminal background for a classic CRT monitor look. Toggle it off inside <em>Style</em> for a crisp, flat background.</dd>
+          <dt>Blinking Cursor</dt>
+          <dd>Shows the animated terminal underscore (<code>_</code>) pulsing after the <em>Tracker Terminal</em> tagline in the header. Toggle it off inside <em>Style</em> if you prefer a calm, static header.</dd>
+        </dl>
         <h3>Keyboard Shortcuts</h3>
         <dl>
           <dt><code>/</code></dt>
@@ -248,6 +240,32 @@
         Routine Label (max 30 chars)
         <input id="editName" maxlength="30" autocomplete="off" />
       </label>
+      <div id="editTypeWrap" class="dialog-field">
+        <span>Type</span>
+        <div class="seg-toggle" role="radiogroup" aria-label="Habit type">
+          <label class="seg-opt"><input type="radio" name="editType" value="simple" checked /><span>Simple</span></label>
+          <label class="seg-opt"><input type="radio" name="editType" value="measure" /><span>Measure</span></label>
+        </div>
+      </div>
+      <div id="editMeasureWrap" class="measure-fields" hidden>
+        <label class="dialog-field" for="editUnit">
+          Unit
+          <input id="editUnit" maxlength="10" autocomplete="off" placeholder="e.g. L, min, km" />
+        </label>
+        <label class="dialog-field" for="editGoal">
+          Daily Goal (opt.)
+          <input id="editGoal" type="number" min="0.01" step="any" placeholder="e.g. 2" />
+        </label>
+      </div>
+      <div id="editColorWrap" class="dialog-field">
+        <span>Habit Asset Color</span>
+        <div class="habit-color-row">
+          <div id="editColorSwatches" class="habit-swatches"></div>
+          <label class="habit-color-custom" title="Pick custom habit color">
+            <input type="color" id="editColorPicker" value="#18ff7c" aria-label="Custom habit color" />
+          </label>
+        </div>
+      </div>
       <label id="editCadenceWrap" class="dialog-field" for="editCadence">
         Cadence
         <select id="editCadence"></select>
@@ -271,6 +289,32 @@
         Routine Label (max 30 chars)
         <input id="newName" maxlength="30" autocomplete="off" placeholder="e.g. Deep Work" required />
       </label>
+      <div class="dialog-field">
+        <span>Type</span>
+        <div class="seg-toggle" role="radiogroup" aria-label="Habit type">
+          <label class="seg-opt"><input type="radio" name="newType" value="simple" checked /><span>Simple</span></label>
+          <label class="seg-opt"><input type="radio" name="newType" value="measure" /><span>Measure</span></label>
+        </div>
+      </div>
+      <div id="newMeasureWrap" class="measure-fields" hidden>
+        <label class="dialog-field" for="newUnit">
+          Unit
+          <input id="newUnit" maxlength="10" autocomplete="off" placeholder="e.g. L, min, km" />
+        </label>
+        <label class="dialog-field" for="newGoal">
+          Daily Goal (opt.)
+          <input id="newGoal" type="number" min="0.01" step="any" placeholder="e.g. 2" />
+        </label>
+      </div>
+      <div class="dialog-field">
+        <span>Habit Asset Color</span>
+        <div class="habit-color-row">
+          <div id="newColorSwatches" class="habit-swatches"></div>
+          <label class="habit-color-custom" title="Pick custom habit color">
+            <input type="color" id="newColorPicker" value="#18ff7c" aria-label="Custom habit color" />
+          </label>
+        </div>
+      </div>
       <label class="dialog-field" for="newCadence">
         Cadence
         <select id="newCadence"></select>
@@ -283,6 +327,23 @@
       <div class="dialog-actions">
         <button type="button" class="ctrl-btn" id="newCancel">Cancel</button>
         <button type="submit" class="primary-btn">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="measureDialog" class="dialog measure-dialog" aria-labelledby="measureTitle">
+    <form id="measureForm" class="dialog-box">
+      <h2 id="measureTitle">Log Value</h2>
+      <p id="measureSub" class="dialog-note"></p>
+      <label class="dialog-field" for="measureInput">
+        <span id="measureUnitLabel">Value</span>
+        <input id="measureInput" type="number" min="0" step="any" placeholder="0" autocomplete="off" required />
+      </label>
+      <p id="measureGoalHint" class="day-hint" aria-live="polite" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="ctrl-btn danger-outline" id="measureClear">Clear</button>
+        <button type="button" class="ctrl-btn" id="measureCancel">Cancel</button>
+        <button type="submit" class="primary-btn">Save</button>
       </div>
     </form>
   </dialog>
@@ -306,16 +367,31 @@
 
   <dialog id="accentDialog" class="dialog" aria-labelledby="accentTitle">
     <div class="dialog-box">
-      <h2 id="accentTitle">Asset Color</h2>
-      <p class="dialog-note">Choose a highlight color for active cells, charts, buttons, and Daily Quests. Lime is the default.</p>
-      <div id="accentPresets" class="accent-grid" role="group" aria-label="Color presets"></div>
-      <label class="accent-custom" for="accentPicker">
-        <span>Custom Color</span>
-        <span class="custom-picker-right">
-          <code id="accentHex">#18FF7C</code>
-          <input type="color" id="accentPicker" value="#18ff7c" />
-        </span>
-      </label>
+      <h2 id="accentTitle">Style</h2>
+      <div class="pref-section pref-top">
+        <span class="pref-heading">Theme</span>
+        <div class="theme-toggle" role="group" aria-label="Theme">
+          <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="true">Dark (Default)</button>
+          <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+      <div class="pref-section">
+        <div class="pref-head-row">
+          <span class="pref-heading">Asset Color</span>
+          <span id="accentCount" class="accent-count">7 / 8</span>
+        </div>
+        <div id="accentPresets" class="accent-grid" role="group" aria-label="Saved colors"></div>
+        <div class="accent-custom">
+          <label class="accent-picker-label" for="accentPicker">
+            <span>Custom</span>
+            <span class="custom-picker-right">
+              <code id="accentHex">#18FF7C</code>
+              <input type="color" id="accentPicker" value="#18ff7c" />
+            </span>
+          </label>
+          <button type="button" class="ctrl-btn save-color-btn" id="accentSaveBtn">Save Color</button>
+        </div>
+      </div>
       <div class="pref-section">
         <span class="pref-heading">Display</span>
         <label class="pref-toggle" for="prefScanlines">

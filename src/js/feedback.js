@@ -63,7 +63,7 @@ function renderStatText(el, val, unitHtml) {
   else el.textContent = `${text}%`;
 }
 
-export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 420 } = {}) {
+export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 520 } = {}) {
   if (!el) return;
   const prevFrame = numFrames.get(el);
   if (prevFrame) cancelAnimationFrame(prevFrame);
@@ -86,7 +86,7 @@ export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 420
   }
 
   const goingUp = target > start;
-  triggerAnim(el, goingUp ? 'num-up' : 'num-down', 620);
+  triggerAnim(el, goingUp ? 'num-up' : 'num-down', 680);
 
   const startedAt = performance.now();
   const glyphs = '0123456789';
@@ -95,8 +95,7 @@ export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 420
     const eased = 1 - Math.pow(1 - t, 3);
     if (t < 1) {
       const val = start + (target - start) * eased;
-      // Subtle terminal digit flicker during the first ~45% of the transition
-      if (t < 0.45 && Math.round(now / 36) % 2 === 0) {
+      if (t < 0.42 && Math.round(now / 34) % 2 === 0) {
         const whole = Math.round(val);
         const jitter = glyphs[(Math.floor(now / 17) + whole) % 10];
         const txt = `${whole}.${jitter}`;

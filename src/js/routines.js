@@ -1,19 +1,25 @@
-/* Protocol matrix, 3-column metrics deck, anchor date & routine dialogs */
+/* Protocol matrix, 3-column metrics deck, reordering, colors, measure habits & dialogs */
 import {
-  $, COLOR_VARS, DAY_NAMES, NAME_MAX, WEEK, WEEK_ORDER,
+  $, COLOR_VARS, DAY_NAMES, HEX_RE, NAME_MAX, WEEK, WEEK_ORDER,
   esc, fmt, isRealDate, keyOf, pad, parseKey, pct, todayDate
 } from './config.js';
 import {
-  fitDays, loadAnchorDate, loadRoutines, makeRoutine, saveAnchorDate, saveRoutines, sortDays
+  cleanGoal, cleanUnit, fitDays, loadAnchorDate, loadRoutines, makeRoutine, saveAnchorDate, saveRoutines, sortDays
 } from './routine-data.js';
 import { cellState, rangeStats, startOf, streakStats } from './routine-stats.js';
+import { getSavedColors } from './accent.js';
 import { animateStatNumber, showUndo, triggerAnim } from './feedback.js';
 
 const cadenceLabel = (n) => (n === 7 ? 'Daily (7 days / wk)' : n === 1 ? '1 day / wk' : `${n} days / wk`);
 const abbr = (d) => WEEK.find((w) => w.d === d).n.slice(0, 3);
 const letter = (d) => WEEK.find((w) => w.d === d).l;
 const longDate = (key) => parseKey(key).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const colorAt = (index) => COLOR_VARS[index % COLOR_VARS.length];
+const colorOf = (r, index) => (r && r.color ? r.color : COLOR_VARS[index % COLOR_VARS.length]);
+const fmtNum = (n) => {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '';
+  return v >= 100 ? String(Math.round(v)) : String(+v.toFixed(1));
+};
 
 const CELL_NOTE = {
   locked: 'Before your tracking date',
@@ -27,6 +33,7 @@ let anchorDate = loadAnchorDate();
 let viewOffset = 0;
 let cycleIndex = Math.floor((new Date().getDate() - 1) / 7);
 let lastGridMonth = '';
+let dragFromIndex = null;
 
 function makeDayPicker(box, select, hint) {
   select.innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}">${cadenceLabel(n)}</option>`).join('');
@@ -46,8 +53,59 @@ function makeDayPicker(box, select, hint) {
   return { get, set };
 }
 
+function makeTypeToggle(radioName, wrapEl, unitInput, goalInput) {
+  const radios = [...document.querySelectorAll(`input[name="${radioName}"]`)];
+  const sync = () => {
+    const isMeasure = get() === 'measure';
+    wrapEl.hidden = !isMeasure;
+    unitInput.required = isMeasure;
+  };
+  const get = () => radios.find((r) => r.checked)?.value === 'measure' ? 'measure' : 'simple';
+  const set = (type, unit = '', goal = null) => {
+    radios.forEach((r) => { r.checked = r.value === (type === 'measure' ? 'measure' : 'simple'); });
+    unitInput.value = unit || '';
+    goalInput.value = goal ? String(goal) : '';
+    sync();
+  };
+  radios.forEach((r) => r.addEventListener('change', sync));
+  return { get, set, sync };
+}
+
+function makeHabitColorPicker(swatchesEl, pickerEl) {
+  let selected = null;
+  const render = () => {
+    const palette = getSavedColors();
+    const autoBtn = `<button type="button" class="hc-swatch hc-auto${!selected ? ' is-active' : ''}" data-hc="" title="Auto color (cycles palette)" aria-pressed="${!selected}">Auto</button>`;
+    const btns = palette.map((c) => {
+      const active = selected === c.hex;
+      return `<button type="button" class="hc-swatch${active ? ' is-active' : ''}" data-hc="${c.hex}" title="${esc(c.name)}" aria-label="${esc(c.name)}" aria-pressed="${active}" style="background:${c.hex}"></button>`;
+    }).join('');
+    swatchesEl.innerHTML = autoBtn + btns;
+    if (selected && HEX_RE.test(selected)) pickerEl.value = selected;
+  };
+  swatchesEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hc-swatch');
+    if (!btn) return;
+    selected = btn.dataset.hc ? btn.dataset.hc.toLowerCase() : null;
+    render();
+  });
+  pickerEl.addEventListener('input', (e) => {
+    selected = e.target.value.toLowerCase();
+    render();
+  });
+  return {
+    get: () => selected,
+    set: (hex) => { selected = hex && HEX_RE.test(hex) ? hex.toLowerCase() : null; render(); },
+    refresh: render
+  };
+}
+
 const newPicker = makeDayPicker($('newDays'), $('newCadence'), $('newHint'));
 const editPicker = makeDayPicker($('editDays'), $('editCadence'), $('editHint'));
+const newType = makeTypeToggle('newType', $('newMeasureWrap'), $('newUnit'), $('newGoal'));
+const editType = makeTypeToggle('editType', $('editMeasureWrap'), $('editUnit'), $('editGoal'));
+const newColor = makeHabitColorPicker($('newColorSwatches'), $('newColorPicker'));
+const editColor = makeHabitColorPicker($('editColorSwatches'), $('editColorPicker'));
 
 function calendar() {
   const now = new Date();
@@ -63,26 +121,41 @@ function calendar() {
 const dayKey = (c, day) => `${c.y}-${pad(c.m + 1)}-${pad(day)}`;
 
 function renderAnchorNote() {
-  const todayKey = keyOf(todayDate());
-  $('anchorNote').textContent = !anchorDate
-    ? 'No tracking day set — each routine tracks from its start date.'
-    : anchorDate > todayKey
-      ? `Tracking starts on ${longDate(anchorDate)} — cells stay locked until then.`
-      : `Tracking from ${longDate(anchorDate)} — earlier cells locked.`;
+  const note = $('anchorNote');
+  if (!anchorDate) {
+    note.hidden = true;
+    note.textContent = '';
+  } else {
+    note.hidden = false;
+    note.textContent = `Start: ${longDate(anchorDate)}`;
+  }
   const stepText = $('emptyTrackStatus');
   if (stepText) {
-    stepText.textContent = anchorDate ? `Tracking from ${longDate(anchorDate)}` : 'Set your tracking day';
+    stepText.textContent = anchorDate ? `Start: ${longDate(anchorDate)}` : 'Set your tracking day';
   }
+}
+
+function syncScrollHint() {
+  const hint = $('scrollHint');
+  if (!hint) return;
+  if ($('matrixWrap').hidden) { hint.hidden = true; return; }
+  const scroller = $('matrixTable').parentElement;
+  hint.hidden = scroller.scrollWidth <= scroller.clientWidth + 2;
 }
 
 function focusTodayColumn(c) {
   const month = `${c.y}-${c.m}`;
-  if ($('matrixWrap').hidden || month === lastGridMonth) return;
+  if ($('matrixWrap').hidden) { syncScrollHint(); return; }
+  if (month === lastGridMonth) { syncScrollHint(); return; }
   lastGridMonth = month;
   const scroller = $('matrixTable').parentElement;
   const todayCell = $('matrixTable').querySelector('th.today');
-  if (!todayCell || scroller.scrollWidth <= scroller.clientWidth) { scroller.scrollLeft = 0; return; }
-  scroller.scrollLeft = Math.max(0, todayCell.offsetLeft - (scroller.clientWidth - todayCell.offsetWidth) / 2);
+  if (!todayCell || scroller.scrollWidth <= scroller.clientWidth) {
+    scroller.scrollLeft = 0;
+  } else {
+    scroller.scrollLeft = Math.max(0, todayCell.offsetLeft - (scroller.clientWidth - todayCell.offsetWidth) / 2);
+  }
+  syncScrollHint();
 }
 
 function renderMatrix(c) {
@@ -108,14 +181,32 @@ function renderMatrix(c) {
     const partial = r.days.length < 7;
     const st = streakStats(r, anchorDate, today);
     const sTitle = `Current streak: ${st.current} active ${st.current === 1 ? 'day' : 'days'} · Best: ${st.best}`;
-    return `<tr class="r-row" style="--c:${colorAt(i)}"><td class="name"><div class="name-row"><span class="tag">${esc(r.name)}</span><span class="name-meta"><span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
+    const isMeasure = r.type === 'measure';
+    const unitTag = isMeasure
+      ? `<span class="unit-meta" title="Measure unit${r.goal ? ` · goal ${fmtNum(r.goal)} ${esc(r.unit || '')}` : ''}">${r.goal ? fmtNum(r.goal) : ''}${esc(r.unit || 'u')}</span><span class="meta-sep" aria-hidden="true">·</span>`
+      : '';
+    return `<tr class="r-row" data-idx="${i}" draggable="true" style="--c:${colorOf(r, i)}"><td class="name" title="Drag to reorder"><div class="name-row"><span class="drag-grip" aria-hidden="true">⋮⋮</span><span class="tag">${esc(r.name)}</span><span class="name-meta">${unitTag}<span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" data-streak="${st.current}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
   }).join('');
 
-  grid += routines.map((r, i) => `<tr class="r-row" style="--c:${colorAt(i)}">` + days.map((d) => {
+  grid += routines.map((r, i) => `<tr class="r-row" style="--c:${colorOf(r, i)}">` + days.map((d) => {
     const key = dayKey(c, d);
     const state = cellState(r, new Date(c.y, c.m, d), anchorDate, today);
     const off = state === 'locked' || state === 'future' || state === 'rest';
     const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
+
+    if (r.type === 'measure') {
+      const val = r.values?.[key] || 0;
+      const hasVal = val > 0;
+      const met = hasVal && (!r.goal || val >= r.goal);
+      const fillPct = hasVal && r.goal ? Math.min(100, (val / r.goal) * 100) : (hasVal ? 100 : 0);
+      const mCls = ['measure-cell', met ? 'is-filled' : hasVal ? 'is-partial' : ''].filter(Boolean).join(' ');
+      const unitStr = r.unit ? ` ${r.unit}` : '';
+      const tip = off
+        ? (CELL_NOTE[state] || '')
+        : `${esc(r.name)} (${key}): ${hasVal ? `${fmtNum(val)}${unitStr}` : 'not logged'}${r.goal ? ` / ${fmtNum(r.goal)}${unitStr}` : ''} — click to edit`;
+      return `<td class="${cls}"${tip ? ` title="${tip}"` : ''}><button type="button" class="${mCls}" data-id="${r.id}" data-key="${key}" style="--fill:${fillPct}%" ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key} ${hasVal ? fmtNum(val) + unitStr : 'empty'}">${hasVal ? esc(fmtNum(val)) : ''}</button></td>`;
+    }
+
     return `<td class="${cls}"${CELL_NOTE[state] ? ` title="${CELL_NOTE[state]}"` : ''}><input type="checkbox" class="check" data-id="${r.id}" data-key="${key}" ${r.done[key] ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key}"></td>`;
   }).join('') + '</tr>').join('');
 
@@ -135,10 +226,15 @@ function updateStreakBadges() {
   for (const r of routines) {
     const badge = document.querySelector(`[data-streak-id="${r.id}"]`);
     if (!badge) continue;
+    const prev = parseInt(badge.dataset.streak, 10);
     const st = streakStats(r, anchorDate, today);
+    badge.dataset.streak = String(st.current);
     badge.textContent = `${st.current}d`;
     badge.classList.toggle('is-zero', st.current === 0);
     badge.title = `Current streak: ${st.current} active ${st.current === 1 ? 'day' : 'days'} · Best: ${st.best}`;
+    if (!Number.isNaN(prev) && st.current !== prev) {
+      triggerAnim(badge, st.current > prev ? 'num-up' : 'num-down', 620);
+    }
   }
 }
 
@@ -155,65 +251,84 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
       const was = parseFloat(bar.dataset.to) || 0;
       bar.dataset.to = e.v;
       bar.title = e.t;
-      bar.style.background = e.c;
       bar.style.setProperty('--bc', e.c);
       const valSpan = bar.querySelector('span');
       if (e.l === '\u2013') {
         delete valSpan.dataset.num;
         valSpan.textContent = '\u2013';
       } else {
-        animateStatNumber(valSpan, e.v, { duration: 360 });
+        animateStatNumber(valSpan, e.v, { duration: 420 });
       }
       bar.style.height = `${e.v}%`;
-      if (celebrate && e.v > was + 0.01) triggerAnim(bar, 'bar-up');
+      if (celebrate && e.v > was + 0.01) triggerAnim(bar, 'bar-up', 850);
+      else if (e.v < was - 0.01) triggerAnim(bar, 'bar-down', 650);
     });
     return;
   }
 
   el.dataset.sig = sig;
   el.innerHTML = entries.length ? entries.map((e) =>
-    `<div class="group"><div class="bars"><div class="bar" data-to="${e.v}" style="height:0%;background:${e.c};--bc:${e.c}" title="${esc(e.t)}"><span${e.l === '\u2013' ? '' : ` data-num="${e.v}"`}>${esc(e.l ?? fmt(e.v))}</span></div></div><label>${esc(e.label)}</label></div>`
-  ).join('') : '<p class="chart-empty">Add a routine to view metrics.</p>';
+    `<div class="group"><div class="bars"><div class="bar" data-to="${e.v}" style="height:0%;--bc:${e.c}" title="${esc(e.t)}"><span${e.l === '\u2013' ? '' : ` data-num="${e.v}"`}>${esc(e.l ?? fmt(e.v))}</span></div></div><label>${esc(e.label)}</label></div>`
+  ).join('') : '<p class="chart-empty">&ndash;</p>';
 
   requestAnimationFrame(() => requestAnimationFrame(() => {
     el.querySelectorAll('.bar').forEach((bar) => { bar.style.height = `${bar.dataset.to}%`; });
   }));
 }
 
+function sumMeasure(r, from, to, startKey) {
+  if (r.type !== 'measure' || !r.values) return 0;
+  let total = 0;
+  for (const d = new Date(from.getFullYear(), from.getMonth(), from.getDate()); d <= to; d.setDate(d.getDate() + 1)) {
+    const key = keyOf(d);
+    if (key < startKey) continue;
+    if (r.values[key] > 0) total += r.values[key];
+  }
+  return total;
+}
+
 function renderCharts(c, celebrate = false) {
   const startKey = (r) => startOf(r, anchorDate);
   const emptyReason = (r, endKey) => (startKey(r) > endKey ? `starts ${longDate(startKey(r))}` : 'no active days in span');
-  const build = (r, i, k, endKey) => {
-    const color = colorAt(i);
+  const build = (r, i, k, endKey, from, to) => {
+    const color = colorOf(r, i);
     if (!k.planned) return { label: r.name, v: 0, l: '\u2013', c: color, t: `${r.name}: ${emptyReason(r, endKey)}` };
     const v = Math.min(100, pct(k.done, k.planned));
-    return { label: r.name, v, c: color, t: `${r.name}: ${k.done} of ${k.planned} active days (${fmt(v)})` };
+    const extra = r.type === 'measure'
+      ? ` · total ${fmtNum(sumMeasure(r, from, to, startKey(r)))}${r.unit ? ` ${r.unit}` : ''}`
+      : '';
+    return { label: r.name, v, c: color, t: `${r.name}: ${k.done} of ${k.planned} active days (${fmt(v)})${extra}` };
   };
 
   const spans = Array.from({ length: Math.ceil(c.n / 7) }, (_, w) => ({ from: w * 7 + 1, to: Math.min(w * 7 + 7, c.n) }));
   cycleIndex = Math.max(0, Math.min(cycleIndex, spans.length - 1));
   const span = spans[cycleIndex];
-  const range = span.from === span.to ? `D${span.from}` : `D${span.from}\u2013${span.to}`;
+  const range = span.from === span.to ? `${span.from}` : `${span.from}\u2013${span.to}`;
   $('cycleLabel').textContent = `W${cycleIndex + 1} · ${range}`;
   $('cyclePrevBtn').disabled = cycleIndex === 0;
   $('cycleNextBtn').disabled = cycleIndex === spans.length - 1;
 
+  const weekFrom = new Date(c.y, c.m, span.from);
+  const weekTo = new Date(c.y, c.m, span.to);
+  const monthFrom = new Date(c.y, c.m, 1);
+  const monthTo = new Date(c.y, c.m, c.n);
   const weekEnd = dayKey(c, span.to);
   const monthEnd = dayKey(c, c.n);
   const endKey = keyOf(c.end);
   const todayKey = keyOf(todayDate());
 
   drawChart('pulseChart', 'avgPulse', routines.map((r, i) =>
-    build(r, i, rangeStats(r, new Date(c.y, c.m, span.from), new Date(c.y, c.m, span.to), startKey(r)), weekEnd)
+    build(r, i, rangeStats(r, weekFrom, weekTo, startKey(r)), weekEnd, weekFrom, weekTo)
   ), celebrate);
 
   drawChart('monthChart', 'avgMonth', routines.map((r, i) =>
-    build(r, i, rangeStats(r, new Date(c.y, c.m, 1), new Date(c.y, c.m, c.n), startKey(r)), monthEnd)
+    build(r, i, rangeStats(r, monthFrom, monthTo, startKey(r)), monthEnd, monthFrom, monthTo)
   ), celebrate);
 
-  drawChart('streakChart', 'avgStreak', routines.map((r, i) =>
-    build(r, i, rangeStats(r, parseKey(startKey(r)), c.end, startKey(r), todayKey), endKey)
-  ), celebrate);
+  drawChart('streakChart', 'avgStreak', routines.map((r, i) => {
+    const sf = parseKey(startKey(r));
+    return build(r, i, rangeStats(r, sf, c.end, startKey(r), todayKey), endKey, sf, c.end);
+  }), celebrate);
 }
 
 function renderAll(celebrate = false) {
@@ -226,13 +341,33 @@ function renderAll(celebrate = false) {
 const newDialog = $('newRoutineDialog');
 const editDialog = $('routineDialog');
 const anchorDialog = $('anchorDialog');
+const measureDialog = $('measureDialog');
 let editMode = 'modify';
 let selectedIndex = 0;
+let activeMeasure = null;
+
+function renderRoutineRadioList() {
+  const modify = editMode === 'modify';
+  $('routineList').innerHTML = '<legend class="sr-only">Choose a routine</legend>' + routines.map((r, i) => {
+    const orderBtns = modify && routines.length > 1
+      ? `<span class="order-btns">
+          <button type="button" class="order-btn" data-move="-1" data-idx="${i}" title="Move up" aria-label="Move ${esc(r.name)} up" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+          <button type="button" class="order-btn" data-move="1" data-idx="${i}" title="Move down" aria-label="Move ${esc(r.name)} down" ${i === routines.length - 1 ? 'disabled' : ''}>&darr;</button>
+        </span>`
+      : '';
+    const typeTag = r.type === 'measure' ? `<span class="dialog-unit">${esc(r.unit || 'unit')}</span>` : '';
+    return `<div class="dialog-row-wrap"><label class="dialog-row"><input type="radio" name="selectedRoutine" value="${i}" ${i === selectedIndex ? 'checked' : ''}><span class="dialog-swatch" style="--c:${colorOf(r, i)}"></span><span class="dialog-name">${esc(r.name)}</span>${typeTag}</label>${orderBtns}</div>`;
+  }).join('');
+}
 
 function syncEditFields() {
   const r = routines[selectedIndex];
   $('editName').value = r ? r.name : '';
-  if (r) editPicker.set(r.days);
+  if (r) {
+    editPicker.set(r.days);
+    editType.set(r.type, r.unit || '', r.goal || null);
+    editColor.set(r.color || null);
+  }
 }
 
 function openEditDialog(mode) {
@@ -244,17 +379,91 @@ function openEditDialog(mode) {
   $('routineDialogEmpty').textContent = `No routines to ${modify ? 'modify' : 'remove'}.`;
   $('routineDialogEmpty').hidden = !empty;
   $('routineList').hidden = empty;
-  $('editNameWrap').hidden = $('editCadenceWrap').hidden = $('editDaysWrap').hidden = empty || !modify;
+  $('editNameWrap').hidden = $('editTypeWrap').hidden = $('editColorWrap').hidden = $('editCadenceWrap').hidden = $('editDaysWrap').hidden = empty || !modify;
+  if (empty || !modify) $('editMeasureWrap').hidden = true;
   $('editName').required = modify;
+  $('editUnit').required = modify && !empty && routines[0]?.type === 'measure';
   $('routineOk').hidden = empty;
   $('routineOk').textContent = modify ? 'Apply' : 'Remove';
   $('routineOk').classList.toggle('danger', !modify);
-  $('routineList').innerHTML = '<legend class="sr-only">Choose a routine</legend>' + routines.map((r, i) =>
-    `<label class="dialog-row"><input type="radio" name="selectedRoutine" value="${i}" ${i === selectedIndex ? 'checked' : ''}><span class="dialog-swatch" style="--c:${colorAt(i)}"></span><span class="dialog-name">${esc(r.name)}</span></label>`
-  ).join('');
+  renderRoutineRadioList();
   syncEditFields();
   editDialog.showModal();
   if (!empty && modify) { $('editName').focus(); $('editName').select(); }
+}
+
+function moveRoutine(from, to) {
+  if (from === to || from < 0 || to < 0 || from >= routines.length || to >= routines.length) return;
+  const [item] = routines.splice(from, 1);
+  routines.splice(to, 0, item);
+  saveRoutines(routines);
+  if (selectedIndex === from) selectedIndex = to;
+  else if (from < selectedIndex && to >= selectedIndex) selectedIndex--;
+  else if (from > selectedIndex && to <= selectedIndex) selectedIndex++;
+  renderAll();
+}
+
+function openMeasureDialog(routineId, key, cellBtn) {
+  const r = routines.find((x) => x.id === routineId);
+  if (!r) return;
+  activeMeasure = { id: routineId, key, cellBtn };
+  const val = r.values?.[key] || '';
+  const unitStr = r.unit ? ` (${r.unit})` : '';
+  $('measureTitle').textContent = r.name;
+  $('measureSub').textContent = longDate(key);
+  $('measureUnitLabel').textContent = `Amount${unitStr}`;
+  $('measureInput').value = val ? String(val) : '';
+  const hint = $('measureGoalHint');
+  if (r.goal) {
+    hint.hidden = false;
+    hint.textContent = `Daily goal: ${fmtNum(r.goal)}${r.unit ? ` ${r.unit}` : ''}`;
+  } else {
+    hint.hidden = true;
+  }
+  $('measureClear').hidden = !(r.values?.[key] > 0);
+  measureDialog.showModal();
+  $('measureInput').focus();
+  $('measureInput').select();
+}
+
+function commitMeasureValue(rawVal) {
+  if (!activeMeasure) return;
+  const { id, key } = activeMeasure;
+  const r = routines.find((x) => x.id === id);
+  if (!r) return;
+  if (!r.values) r.values = {};
+  const prevDone = !!r.done[key];
+  const val = Number(rawVal);
+  const valid = Number.isFinite(val) && val > 0;
+  let celebrate = false;
+
+  if (valid) {
+    r.values[key] = +val.toFixed(4);
+    const met = !r.goal || r.values[key] >= r.goal;
+    if (met) {
+      r.done[key] = true;
+      if (key < r.start) r.start = key;
+      celebrate = !prevDone;
+    } else {
+      delete r.done[key];
+    }
+  } else {
+    delete r.values[key];
+    delete r.done[key];
+  }
+
+  saveRoutines(routines);
+  measureDialog.close();
+  renderAll(celebrate);
+
+  // Highlight the updated cell smoothly
+  const updatedBtn = document.querySelector(`.measure-cell[data-id="${id}"][data-key="${key}"]`);
+  if (updatedBtn) {
+    const cls = valid ? 'celebrate' : 'uncheck-glow';
+    triggerAnim(updatedBtn, cls, 600);
+    triggerAnim(updatedBtn.parentElement, cls, 600);
+  }
+  activeMeasure = null;
 }
 
 export function onRoutinesDayRollover(today, monthDelta) {
@@ -266,7 +475,7 @@ export function onRoutinesDayRollover(today, monthDelta) {
 export function syncRoutinesFromStorage() {
   routines = loadRoutines();
   anchorDate = loadAnchorDate();
-  [newDialog, editDialog, anchorDialog].forEach((d) => { if (d.open) d.close(); });
+  [newDialog, editDialog, anchorDialog, measureDialog].forEach((d) => { if (d.open) d.close(); });
   renderAll();
 }
 
@@ -294,6 +503,7 @@ export function initRoutines() {
   $('cyclePrevBtn').addEventListener('click', () => { if (cycleIndex > 0) { cycleIndex--; renderCharts(calendar()); } });
   $('cycleNextBtn').addEventListener('click', () => { cycleIndex++; renderCharts(calendar()); });
 
+  // Checkbox toggle for simple habits
   $('matrixTable').addEventListener('change', (e) => {
     const el = e.target;
     if (!el.classList.contains('check')) return;
@@ -303,10 +513,16 @@ export function initRoutines() {
     if (el.checked) {
       r.done[key] = true;
       if (key < r.start) r.start = key;
-      triggerAnim(el, 'celebrate');
-      triggerAnim(el.parentElement, 'celebrate');
+      el.classList.remove('uncheck-glow');
+      el.parentElement.classList.remove('uncheck-glow');
+      triggerAnim(el, 'celebrate', 650);
+      triggerAnim(el.parentElement, 'celebrate', 650);
     } else {
       delete r.done[key];
+      el.classList.remove('celebrate');
+      el.parentElement.classList.remove('celebrate');
+      triggerAnim(el, 'uncheck-glow', 540);
+      triggerAnim(el.parentElement, 'uncheck-glow', 540);
       if (cellState(r, parseKey(key), anchorDate, todayDate()) === 'rest') {
         el.disabled = true;
         el.parentElement.classList.add('rest');
@@ -318,8 +534,54 @@ export function initRoutines() {
     renderCharts(calendar(), el.checked);
   });
 
+  // Measure cell click
+  $('matrixTable').addEventListener('click', (e) => {
+    const btn = e.target.closest('.measure-cell');
+    if (!btn || btn.disabled) return;
+    openMeasureDialog(btn.dataset.id, btn.dataset.key, btn);
+  });
+
+  // Direct drag-and-drop reordering on #routineNames rows
+  const namesTable = $('routineNames');
+  namesTable.addEventListener('dragstart', (e) => {
+    const row = e.target.closest('tr.r-row');
+    if (!row) return;
+    dragFromIndex = parseInt(row.dataset.idx, 10);
+    row.classList.add('is-dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragFromIndex)); } catch {}
+  });
+  namesTable.addEventListener('dragover', (e) => {
+    if (dragFromIndex === null) return;
+    const row = e.target.closest('tr.r-row');
+    if (!row) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    namesTable.querySelectorAll('tr.r-row').forEach((tr) => tr.classList.remove('drag-over-top', 'drag-over-bottom'));
+    const to = parseInt(row.dataset.idx, 10);
+    if (to !== dragFromIndex) {
+      row.classList.add(to < dragFromIndex ? 'drag-over-top' : 'drag-over-bottom');
+    }
+  });
+  namesTable.addEventListener('drop', (e) => {
+    if (dragFromIndex === null) return;
+    const row = e.target.closest('tr.r-row');
+    if (!row) return;
+    e.preventDefault();
+    const to = parseInt(row.dataset.idx, 10);
+    const from = dragFromIndex;
+    dragFromIndex = null;
+    moveRoutine(from, to);
+  });
+  namesTable.addEventListener('dragend', () => {
+    dragFromIndex = null;
+    namesTable.querySelectorAll('tr.r-row').forEach((tr) => tr.classList.remove('is-dragging', 'drag-over-top', 'drag-over-bottom'));
+  });
+
   const openNewDialog = () => {
     $('newName').value = '';
+    newType.set('simple', '', null);
+    newColor.set(null);
     newPicker.set(WEEK_ORDER);
     newDialog.showModal();
     $('newName').focus();
@@ -337,10 +599,21 @@ export function initRoutines() {
     e.preventDefault();
     const name = $('newName').value.trim().slice(0, NAME_MAX).trim();
     if (!name) { $('newName').focus(); return; }
-    routines.push(makeRoutine(name, newPicker.get()));
+    const type = newType.get();
+    const unit = type === 'measure' ? cleanUnit($('newUnit').value) : '';
+    if (type === 'measure' && !unit) { $('newUnit').focus(); return; }
+    const goal = type === 'measure' ? cleanGoal($('newGoal').value) : null;
+    routines.push(makeRoutine(name, newPicker.get(), { type, unit, goal, color: newColor.get() }));
     saveRoutines(routines);
     renderAll();
     newDialog.close();
+  });
+
+  $('measureCancel').addEventListener('click', () => { activeMeasure = null; measureDialog.close(); });
+  $('measureClear').addEventListener('click', () => commitMeasureValue(0));
+  $('measureForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    commitMeasureValue($('measureInput').value);
   });
 
   $('anchorBtn').addEventListener('click', openTrackDialog);
@@ -366,10 +639,22 @@ export function initRoutines() {
   $('modifyBtn').addEventListener('click', () => openEditDialog('modify'));
   $('removeBtn').addEventListener('click', () => openEditDialog('remove'));
   $('routineCancel').addEventListener('click', () => editDialog.close());
-  $('routineList').addEventListener('change', (e) => { selectedIndex = parseInt(e.target.value, 10); syncEditFields(); });
+  $('routineList').addEventListener('change', (e) => {
+    if (e.target.name !== 'selectedRoutine') return;
+    selectedIndex = parseInt(e.target.value, 10);
+    syncEditFields();
+  });
+  $('routineList').addEventListener('click', (e) => {
+    const moveBtn = e.target.closest('.order-btn');
+    if (!moveBtn || moveBtn.disabled) return;
+    const from = parseInt(moveBtn.dataset.idx, 10);
+    const delta = parseInt(moveBtn.dataset.move, 10);
+    moveRoutine(from, from + delta);
+    renderRoutineRadioList();
+  });
   $('routineList').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
 
-  [newDialog, editDialog, anchorDialog].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+  [newDialog, editDialog, anchorDialog, measureDialog].forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
   $('routineForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -380,8 +665,30 @@ export function initRoutines() {
     if (editMode === 'modify') {
       const name = $('editName').value.trim().slice(0, NAME_MAX).trim();
       if (!name) { $('editName').focus(); return; }
+      const type = editType.get();
+      const unit = type === 'measure' ? cleanUnit($('editUnit').value) : '';
+      if (type === 'measure' && !unit) { $('editUnit').focus(); return; }
+      const goal = type === 'measure' ? cleanGoal($('editGoal').value) : null;
       r.name = name;
       r.days = sortDays(editPicker.get());
+      r.color = editColor.get();
+      r.type = type;
+      if (type === 'measure') {
+        r.unit = unit;
+        r.goal = goal;
+        if (!r.values) r.values = {};
+        // Re-evaluate completion against updated goal if numeric values exist
+        for (const k of Object.keys(r.values)) {
+          if (r.values[k] > 0) {
+            if (!r.goal || r.values[k] >= r.goal) r.done[k] = true;
+            else delete r.done[k];
+          }
+        }
+      } else {
+        delete r.unit;
+        delete r.goal;
+        delete r.values;
+      }
       saveRoutines(routines);
       renderAll();
       editDialog.close();
@@ -399,5 +706,6 @@ export function initRoutines() {
     });
   });
 
+  window.addEventListener('resize', syncScrollHint);
   renderAll();
 }

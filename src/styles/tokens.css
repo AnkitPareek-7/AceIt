@@ -1,10 +1,10 @@
-/* Precision terminal tokens: obsidian depth, 2+1 typography & dynamic Lime accent */
+/* Precision terminal tokens: dark obsidian default, light architectural mode & dynamic accent */
 
 :root {
   color-scheme: dark;
 
   --font-display: 'Bricolage Grotesque', sans-serif;
-  --font-body: 'DM Sans', sans-serif;
+  --font-body: 'JetBrains Mono', monospace;
   --font-mono: 'JetBrains Mono', monospace;
 
   --canvas: #040605;
@@ -31,6 +31,7 @@
   --glow-ambient: rgba(24, 255, 124, 0.13);
   --glow-secondary: rgba(0, 201, 194, 0.12);
   --glow-tertiary: rgba(184, 255, 56, 0.085);
+  --scanline: rgba(255, 255, 255, 0.012);
   --dot-tint: rgba(236, 245, 240, 0.04);
   --on-emerald: #031008;
 
@@ -43,14 +44,74 @@
   --cell-idle: rgba(236, 245, 240, 0.032);
   --cell-border: rgba(236, 245, 240, 0.11);
   --cell-rest-dot: rgba(236, 245, 240, 0.14);
+  --row-hover: rgba(236, 245, 240, 0.025);
+  --card-hover: rgba(12, 17, 15, 0.72);
+  --track-bg: rgba(236, 245, 240, 0.06);
+  --btn-bg: rgba(14, 19, 17, 0.66);
+  --ctrl-bg: rgba(255, 255, 255, 0.018);
 
   --danger: #ff6269;
   --danger-bg: rgba(255, 98, 105, 0.11);
   --danger-text: #140406;
 
   --backdrop: rgba(2, 4, 3, 0.78);
-  --shadow-panel: 0 18px 48px -24px rgba(0, 0, 0, 0.85);
-  --shadow-modal: 0 32px 96px rgba(0, 0, 0, 0.92);
+  --glass-panel: linear-gradient(180deg, rgba(14, 19, 17, 0.80) 0%, rgba(8, 11, 10, 0.74) 100%);
+  --glass-head: linear-gradient(180deg, rgba(20, 26, 23, 0.78) 0%, rgba(11, 15, 13, 0.62) 100%);
+  --glass-well: rgba(4, 7, 6, 0.62);
+  --glass-dialog: linear-gradient(180deg, rgba(14, 19, 17, 0.94), rgba(7, 10, 9, 0.96));
+  --toast-bg: rgba(11, 15, 13, 0.92);
+  --specular: rgba(255, 255, 255, 0.068);
+  --well-inset: rgba(0, 0, 0, 0.45);
+  --radius-panel: 3px;
+  --radius-ui: 2px;
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 24px 60px -28px rgba(0, 0, 0, 0.92);
+  --shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 36px 96px rgba(0, 0, 0, 0.94);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f2f5f3;
+  --surface: #ffffff;
+  --surface-raised: #f8faf9;
+  --well: #ebf0ed;
+  --head-fill: #e6ece8;
+
+  --ink: #0f1d16;
+  --ink-soft: #263930;
+  --ink-dim: #4c6256;
+  --ink-muted: #70857a;
+
+  --rule: rgba(15, 29, 22, 0.11);
+  --rule-hover: rgba(15, 29, 22, 0.21);
+  --cell-line: rgba(15, 29, 22, 0.065);
+
+  --scanline: rgba(15, 29, 22, 0.018);
+  --dot-tint: rgba(15, 29, 22, 0.055);
+
+  --cell-idle: rgba(15, 29, 22, 0.035);
+  --cell-border: rgba(15, 29, 22, 0.18);
+  --cell-rest-dot: rgba(15, 29, 22, 0.18);
+  --row-hover: rgba(15, 29, 22, 0.03);
+  --card-hover: rgba(255, 255, 255, 0.95);
+  --track-bg: rgba(15, 29, 22, 0.09);
+  --btn-bg: rgba(255, 255, 255, 0.82);
+  --ctrl-bg: rgba(255, 255, 255, 0.65);
+
+  --danger: #d92d3a;
+  --danger-bg: rgba(217, 45, 58, 0.10);
+  --danger-text: #ffffff;
+
+  --backdrop: rgba(15, 29, 22, 0.34);
+  --glass-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 249, 247, 0.84) 100%);
+  --glass-head: linear-gradient(180deg, rgba(243, 247, 245, 0.94) 0%, rgba(235, 241, 238, 0.86) 100%);
+  --glass-well: rgba(255, 255, 255, 0.78);
+  --glass-dialog: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(245, 248, 246, 0.98));
+  --toast-bg: rgba(255, 255, 255, 0.96);
+  --specular: rgba(255, 255, 255, 0.85);
+  --well-inset: rgba(15, 29, 22, 0.08);
+  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 42px -26px rgba(15, 29, 22, 0.24);
+  --shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 28px 70px -16px rgba(15, 29, 22, 0.28);
 }

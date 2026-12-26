@@ -1,10 +1,11 @@
 /* Routine data creation, weekday schedule helpers, validation & persistence */
 import {
-  ANCHOR_KEY, DATE_RE, DEFAULT_DAYS, ID_RE, NAME_MAX, ROUTINES_KEY, WEEK_ORDER,
+  ANCHOR_KEY, DATE_RE, DEFAULT_DAYS, HEX_RE, ID_RE, NAME_MAX, ROUTINES_KEY, WEEK_ORDER,
   isRealDate, keyOf, uid
 } from './config.js';
 import { lsGet, lsRemove, lsSet, readJSON } from './storage.js';
 
+const UNIT_MAX = 10;
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const isValidDays = (d) => Array.isArray(d) && d.length >= 1 && d.length <= 7 &&
   d.every((n) => WEEK_ORDER.includes(n)) && new Set(d).size === d.length;
@@ -25,9 +26,26 @@ export function fitDays(current, count) {
   return sortDays(days);
 }
 
-export function makeRoutine(name, days) {
+export function cleanUnit(unit) {
+  return typeof unit === 'string' ? unit.trim().slice(0, UNIT_MAX).trim() : '';
+}
+
+export function cleanGoal(goal) {
+  const n = Number(goal);
+  return Number.isFinite(n) && n > 0 ? +n.toFixed(4) : null;
+}
+
+export function makeRoutine(name, days, opts = {}) {
   const sorted = sortDays(days);
-  return { id: uid(), name, days: sorted, start: keyOf(new Date()), done: {} };
+  const type = opts.type === 'measure' ? 'measure' : 'simple';
+  const color = typeof opts.color === 'string' && HEX_RE.test(opts.color) ? opts.color.toLowerCase() : null;
+  const routine = { id: uid(), name, days: sorted, start: keyOf(new Date()), done: {}, type, color };
+  if (type === 'measure') {
+    routine.unit = cleanUnit(opts.unit);
+    routine.goal = cleanGoal(opts.goal);
+    routine.values = {};
+  }
+  return routine;
 }
 
 const defaultRoutines = () => [];
@@ -43,7 +61,14 @@ export function repairRoutines(data) {
     if (isObj(raw.done)) {
       for (const k of Object.keys(raw.done)) if (DATE_RE.test(k) && raw.done[k]) done[k] = true;
     }
-    const first = Object.keys(done).sort()[0];
+    const values = {};
+    if (isObj(raw.values)) {
+      for (const k of Object.keys(raw.values)) {
+        const v = Number(raw.values[k]);
+        if (DATE_RE.test(k) && Number.isFinite(v) && v > 0) values[k] = +v.toFixed(4);
+      }
+    }
+    const first = [...Object.keys(done), ...Object.keys(values)].sort()[0];
     let start = typeof raw.start === 'string' && DATE_RE.test(raw.start) ? raw.start : (first || keyOf(new Date()));
     if (first && first < start) start = first;
     let id = typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : uid();
@@ -51,7 +76,15 @@ export function repairRoutines(data) {
     ids.add(id);
     const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, NAME_MAX).trim() : '';
     const days = isValidDays(raw.days) ? sortDays(raw.days) : [...WEEK_ORDER];
-    list.push({ id, name: name || `Routine ${i + 1}`, days, start, done });
+    const color = typeof raw.color === 'string' && HEX_RE.test(raw.color) ? raw.color.toLowerCase() : null;
+    const type = raw.type === 'measure' ? 'measure' : 'simple';
+    const routine = { id, name: name || `Routine ${i + 1}`, days, start, done, type, color };
+    if (type === 'measure') {
+      routine.unit = cleanUnit(raw.unit);
+      routine.goal = cleanGoal(raw.goal);
+      routine.values = values;
+    }
+    list.push(routine);
   }
   return list;
 }

@@ -113,7 +113,8 @@ function updateBox(id, { label, sub, rate, title }, celebrate) {
   box.title = title;
   box.dataset.rate = next;
   fill.style.width = `${next}%`;
-  if (celebrate && next > prev + 0.01) triggerAnim(fill, 'bar-up');
+  if (celebrate && next > prev + 0.01) triggerAnim(fill, 'bar-up', 760);
+  else if (next < prev - 0.01) triggerAnim(fill, 'bar-down', 600);
 }
 
 function renderSummary(celebrate = false) {
@@ -186,7 +187,7 @@ function renderModeBars(key, isToday, isPast, isFuture, isUnlocked) {
   modeBar.hidden = false;
 
   if (isPast) {
-    modeTag.textContent = isUnlocked ? 'Editing Past' : 'Read-Only';
+    modeTag.textContent = isUnlocked ? 'Editing' : 'Read-Only';
     modeTag.className = `mode-tag${isUnlocked ? ' is-editing' : ''}`;
     modeBtn.textContent = isUnlocked ? 'Done' : 'Edit';
     modeBtn.className = isUnlocked ? 'primary-btn mode-btn' : 'ctrl-btn mode-btn';
@@ -195,7 +196,7 @@ function renderModeBars(key, isToday, isPast, isFuture, isUnlocked) {
     modeCarryBtn.textContent = missing.length ? `Carry (${missing.length})` : 'Carry';
     modeCarryBtn.title = `Copy ${plural(missing.length, 'unfinished quest')} to today`;
   } else if (isFuture) {
-    modeTag.textContent = isUnlocked ? 'Planning Ahead' : 'Future View';
+    modeTag.textContent = isUnlocked ? 'Planning' : 'Future';
     modeTag.className = `mode-tag${isUnlocked ? ' is-editing' : ' is-future'}`;
     modeBtn.textContent = isUnlocked ? 'Done' : 'Plan Future Quest';
     modeBtn.className = isUnlocked ? 'ctrl-btn mode-btn' : 'primary-btn mode-btn';
@@ -218,7 +219,7 @@ function renderList() {
     .sort((a, b) => a.prio.rank - b.prio.rank || a.idx - b.idx);
 
   const dateText = viewedDate().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
-  $('focusDateLabel').textContent = isToday ? `${dateText} · NOW` : dateText;
+  $('focusDateLabel').textContent = dateText;
   $('focusTodayBtn').disabled = isToday;
   $('focusNextBtn').disabled = false;
 
@@ -247,13 +248,13 @@ function renderList() {
       `;
     }).join('');
   } else if (isToday) {
-    list.innerHTML = '<li class="focus-empty">Queue clear. Log an item above.<br><span class="empty-hint">Prefix with ! for high or ~ for low priority.</span></li>';
+    list.innerHTML = '<li class="focus-empty">No quests.</li>';
   } else if (isFuture) {
     list.innerHTML = isUnlocked
-      ? '<li class="focus-empty">Add future quests using the prompt above.</li>'
-      : '<li class="focus-empty">No quests planned for this date.<div class="empty-action"><button type="button" class="primary-btn" id="emptyPlanFutureBtn">Plan Future Quest</button></div></li>';
+      ? '<li class="focus-empty">Add a future quest above.</li>'
+      : '<li class="focus-empty">No quests planned.<div class="empty-action"><button type="button" class="primary-btn" id="emptyPlanFutureBtn">Plan Future Quest</button></div></li>';
   } else {
-    list.innerHTML = '<li class="focus-empty">Nothing logged on this date.</li>';
+    list.innerHTML = '<li class="focus-empty">Nothing logged.</li>';
   }
 
   renderSummary();
@@ -335,9 +336,20 @@ export function initFocusList() {
     if (!item) return;
     item.done = e.target.checked;
     const row = e.target.closest('.focus-item');
+    const box = row.querySelector('.focus-box');
     row.classList.toggle('is-done', item.done);
     row.querySelector('.focus-text').classList.toggle('done', item.done);
-    if (item.done) triggerAnim(row, 'celebrate');
+    if (item.done) {
+      row.classList.remove('uncheck-glow');
+      box.classList.remove('uncheck-glow');
+      triggerAnim(row, 'celebrate', 620);
+      triggerAnim(box, 'celebrate', 620);
+    } else {
+      row.classList.remove('celebrate');
+      box.classList.remove('celebrate');
+      triggerAnim(row, 'uncheck-glow', 520);
+      triggerAnim(box, 'uncheck-glow', 520);
+    }
     saveStore();
     renderSummary(item.done);
   });
