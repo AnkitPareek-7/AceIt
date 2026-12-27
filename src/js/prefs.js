@@ -11,7 +11,7 @@ const BTN_STYLES = ['glass', 'flat', 'sharp'];
 const defaults = () => ({
   scanlines: true,
   animations: true,
-  theme: 'dark',
+  theme: 'prism',
   checkboxTicked: 'outline',
   checkboxMissed: 'outline',
   checkboxMark: 'on',
@@ -33,7 +33,7 @@ function repairPrefs(data) {
   return {
     scanlines: data.scanlines !== false,
     animations: data.animations !== false,
-    theme: pick(THEMES, rawTheme, 'dark'),
+    theme: pick(THEMES, rawTheme, 'prism'),
     checkboxTicked: pick(FILL_MODES, migratedTicked, 'outline'),
     checkboxMissed: pick(FILL_MODES, data.checkboxMissed, 'outline'),
     checkboxMark: pick(MARK_MODES, data.checkboxMark, 'on'),
@@ -130,7 +130,7 @@ export function initPrefs(onThemeChange) {
 
   document.querySelectorAll('.theme-opt').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const theme = pick(THEMES, btn.dataset.themeChoice, 'dark');
+      const theme = pick(THEMES, btn.dataset.themeChoice, 'prism');
       if (prefs.theme !== theme) savePrefs({ ...prefs, theme });
     });
   });

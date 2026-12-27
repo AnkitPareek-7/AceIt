@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="prism">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -375,9 +375,9 @@
       <div class="pref-section pref-top">
         <span class="pref-heading">Theme</span>
         <div class="theme-toggle theme-3" role="group" aria-label="Theme">
-          <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="true">Dark</button>
+          <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
           <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false">Light</button>
-          <button type="button" class="theme-opt" data-theme-choice="prism" aria-pressed="false">Ace</button>
+          <button type="button" class="theme-opt is-active" data-theme-choice="prism" aria-pressed="true">Ace</button>
         </div>
       </div>
       <div class="pref-section">
@@ -483,11 +483,11 @@
       <p id="syncStatus" class="data-status" role="status" hidden></p>
       <form id="authForm">
         <p class="dialog-note">Sign in to see your habits and quests on all your devices.</p>
-        <label class="dialog-field">Email
-          <input type="email" id="authEmail" autocomplete="email" required />
+        <label class="dialog-field" for="authEmail">Email
+          <input type="email" id="authEmail" autocomplete="email" placeholder="you@gmail.com" required />
         </label>
-        <label class="dialog-field">Password
-          <input type="password" id="authPassword" autocomplete="current-password" minlength="8" required />
+        <label class="dialog-field" for="authPassword">Password
+          <input type="password" id="authPassword" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required />
         </label>
         <div class="data-actions">
           <button type="submit" class="primary-btn">Sign in</button>

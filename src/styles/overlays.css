@@ -712,6 +712,102 @@ html[data-theme="prism"] .toast-undo {
   .data-actions { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Account & Sync Dialog */
+#accountDialog {
+  width: min(468px, calc(100vw - 32px));
+}
+
+#accountDialog .dialog-box {
+  padding: 28px 26px 24px;
+}
+
+#accountDialog h2 {
+  margin-bottom: 18px;
+  font-size: 12px;
+}
+
+#accountDialog #syncStatus {
+  margin-bottom: 18px;
+}
+
+#authForm,
+#accountPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+}
+
+#accountDialog .dialog-note {
+  margin: 0 0 22px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: normal;
+}
+
+#accountDialog .dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 18px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+#accountDialog .dialog-field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  margin-top: 0;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+#accountDialog .data-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 20px;
+}
+
+#accountDialog .data-actions button {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#accountDialog #googleBtn {
+  grid-column: 1 / -1;
+}
+
+#accountDialog .dialog-actions {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+html[data-theme="prism"] #accountDialog .dialog-field input {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="prism"] #accountDialog .dialog-field input:focus {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--emerald-dim);
+}
+
+@media (max-width: 440px) {
+  #accountDialog .dialog-box { padding: 24px 18px 20px; }
+  #accountDialog .data-actions { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Scrollbars */
 .queue-scroll, .matrix-wrap, .scroll, .guide-body, .dialog-list {
   scrollbar-width: thin;

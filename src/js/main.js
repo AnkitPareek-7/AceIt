@@ -3,18 +3,19 @@ import { ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLOR
 import { initAccent, refreshAccent, syncAccentFromStorage } from './accent.js';
 import { initPrefs, syncPrefsFromStorage } from './prefs.js';
 import { initBackup } from './backup.js';
+import { initAccount } from './account.js';
 import { hasUndo, hideToast, triggerUndo } from './feedback.js';
 import { initRoutines, jumpMonthToday, onRoutinesDayRollover, stepMonth, syncRoutinesFromStorage } from './routines.js';
 import {
   focusQuestPrompt, initFocusList, jumpFocusToday, onFocusDayRollover, repairFocusStore, stepFocusDay, syncFocusFromStorage
 } from './focus-list.js';
-import { initSync } from './sync.js';
 import './guide.js';
 
 initPrefs(() => refreshAccent());
 initAccent();
 initRoutines();
 initFocusList();
+initAccount();
 
 function syncAllFromStorage() {
   syncPrefsFromStorage();
@@ -26,13 +27,6 @@ function syncAllFromStorage() {
 initBackup({
   repairFocusStore,
   onDataRestored: syncAllFromStorage
-});
-
-initSync({
-  onRemoteChange: () => {
-    hideToast();
-    syncAllFromStorage();
-  }
 });
 
 let lastToday = todayDate();
