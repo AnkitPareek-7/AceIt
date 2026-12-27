@@ -1,16 +1,17 @@
-/* Account & Sync dialog controller (ready for cloud auth integration) */
+/* Account & Sync dialog: open/close controls and client-side form validation */
 import { $ } from './config.js';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function initAccount() {
   const btn = $('accountBtn');
   const dialog = $('accountDialog');
   const closeBtn = $('accountClose');
   const form = $('authForm');
+  const emailInput = $('authEmail');
+  const passwordInput = $('authPassword');
   const statusEl = $('syncStatus');
   const signUpBtn = $('signUpBtn');
-  const googleBtn = $('googleBtn');
-  const syncNowBtn = $('syncNowBtn');
-  const signOutBtn = $('signOutBtn');
 
   if (!btn || !dialog) return;
 
@@ -21,6 +22,34 @@ export function initAccount() {
     statusEl.hidden = !msg;
   };
 
+  const validateCredentials = () => {
+    const email = (emailInput?.value || '').trim();
+    const password = passwordInput?.value || '';
+
+    if (!email) {
+      setStatus('Please enter your email address.', true);
+      emailInput?.focus();
+      return false;
+    }
+    if (!EMAIL_RE.test(email)) {
+      setStatus('Please enter a valid email address.', true);
+      emailInput?.focus();
+      return false;
+    }
+    if (!password) {
+      setStatus('Please enter your password.', true);
+      passwordInput?.focus();
+      return false;
+    }
+    if (password.length < 8) {
+      setStatus('Password must be at least 8 characters long.', true);
+      passwordInput?.focus();
+      return false;
+    }
+    setStatus('');
+    return true;
+  };
+
   btn.addEventListener('click', () => {
     setStatus('');
     dialog.showModal();
@@ -29,18 +58,20 @@ export function initAccount() {
   if (closeBtn) closeBtn.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
-  const notConnected = () => {
-    setStatus('Cloud sync is not connected yet. Complete Firebase setup to enable sign-in and cross-device sync.', true);
-  };
-
   if (form) {
+    form.noValidate = true;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      notConnected();
+      validateCredentials();
     });
   }
-  if (signUpBtn) signUpBtn.addEventListener('click', notConnected);
-  if (googleBtn) googleBtn.addEventListener('click', notConnected);
-  if (syncNowBtn) syncNowBtn.addEventListener('click', notConnected);
-  if (signOutBtn) signOutBtn.addEventListener('click', notConnected);
+
+  if (signUpBtn) {
+    signUpBtn.addEventListener('click', () => {
+      validateCredentials();
+    });
+  }
+
+  if (emailInput) emailInput.addEventListener('input', () => { if (statusEl && !statusEl.hidden) setStatus(''); });
+  if (passwordInput) passwordInput.addEventListener('input', () => { if (statusEl && !statusEl.hidden) setStatus(''); });
 }
