@@ -23,6 +23,10 @@
         <h1 class="wordmark">AceIt</h1>
       </div>
       <div class="masthead-right">
+        <button type="button" class="icon-btn" id="accountBtn" title="Account & sync" aria-label="Account and sync" aria-haspopup="dialog">
+          <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span id="accountLabel">Sign in</span>
+        </button>
         <button type="button" class="icon-btn" id="colorBtn" title="Style & display" aria-label="Style and display" aria-haspopup="dialog">
           <span class="btn-swatch" id="colorBtnSwatch" aria-hidden="true"></span>
           <span>Style</span>
@@ -469,6 +473,37 @@
       <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
       <div class="dialog-actions">
         <button type="button" class="ctrl-btn" id="dataClose">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="accountDialog" class="dialog" aria-labelledby="accountTitle">
+    <div class="dialog-box">
+      <h2 id="accountTitle">Account &amp; Sync</h2>
+      <p id="syncStatus" class="data-status" role="status" hidden></p>
+      <form id="authForm">
+        <p class="dialog-note">Sign in to see your habits and quests on all your devices.</p>
+        <label class="dialog-field">Email
+          <input type="email" id="authEmail" autocomplete="email" required />
+        </label>
+        <label class="dialog-field">Password
+          <input type="password" id="authPassword" autocomplete="current-password" minlength="8" required />
+        </label>
+        <div class="data-actions">
+          <button type="submit" class="primary-btn">Sign in</button>
+          <button type="button" class="ctrl-btn" id="signUpBtn">Create account</button>
+          <button type="button" class="ctrl-btn" id="googleBtn" hidden>Continue with Google</button>
+        </div>
+      </form>
+      <div id="accountPanel" hidden>
+        <p class="dialog-note">Signed in as <strong id="accountEmail"></strong></p>
+        <div class="data-actions">
+          <button type="button" class="primary-btn" id="syncNowBtn">Sync now</button>
+          <button type="button" class="ctrl-btn" id="signOutBtn">Sign out</button>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="ctrl-btn" id="accountClose">Close</button>
       </div>
     </div>
   </dialog>

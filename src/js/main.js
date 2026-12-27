@@ -8,6 +8,7 @@ import { initRoutines, jumpMonthToday, onRoutinesDayRollover, stepMonth, syncRou
 import {
   focusQuestPrompt, initFocusList, jumpFocusToday, onFocusDayRollover, repairFocusStore, stepFocusDay, syncFocusFromStorage
 } from './focus-list.js';
+import { initSync } from './sync.js';
 import './guide.js';
 
 initPrefs(() => refreshAccent());
@@ -25,6 +26,13 @@ function syncAllFromStorage() {
 initBackup({
   repairFocusStore,
   onDataRestored: syncAllFromStorage
+});
+
+initSync({
+  onRemoteChange: () => {
+    hideToast();
+    syncAllFromStorage();
+  }
 });
 
 let lastToday = todayDate();
