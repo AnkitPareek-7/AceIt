@@ -4,6 +4,7 @@ import { initAccent, refreshAccent, syncAccentFromStorage } from './accent.js';
 import { initPrefs, syncPrefsFromStorage } from './prefs.js';
 import { initBackup } from './backup.js';
 import { initAccount } from './account.js';
+import { initSync } from './sync.js';
 import { hasUndo, hideToast, triggerUndo } from './feedback.js';
 import { initRoutines, jumpMonthToday, onRoutinesDayRollover, stepMonth, syncRoutinesFromStorage } from './routines.js';
 import {
@@ -15,7 +16,7 @@ initPrefs(() => refreshAccent());
 initAccent();
 initRoutines();
 initFocusList();
-initAccount();
+initAccount(); // validation first, then initSync below
 
 function syncAllFromStorage() {
   syncPrefsFromStorage();
@@ -27,6 +28,13 @@ function syncAllFromStorage() {
 initBackup({
   repairFocusStore,
   onDataRestored: syncAllFromStorage
+});
+
+initSync({
+  onRemoteChange: () => {
+    hideToast();
+    syncAllFromStorage();
+  }
 });
 
 let lastToday = todayDate();
