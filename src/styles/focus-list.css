@@ -51,16 +51,16 @@
 }
 
 .mode-btn {
-  height: 24px;
-  padding: 0 9px;
-  font-size: 8.5px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 9px;
 }
 
 .entry-form .primary-btn {
-  height: 36px;
+  height: 30px;
+  margin: 3px 3px 3px 0;
   padding: 0 14px;
-  border-width: 0 0 0 1px;
-  border-radius: 0 var(--radius-ui) var(--radius-ui) 0;
+  border-radius: calc(var(--radius-ui) - 1px);
 }
 
 .queue-scroll {
@@ -129,46 +129,115 @@
 }
 
 .focus-box {
+  position: relative;
   flex: none;
-  width: 14px;
-  height: 14px;
-  border: 1px solid color-mix(in srgb, var(--tc, var(--emerald)) 55%, var(--rule-hover));
-  border-radius: 1.5px;
-  background: var(--well);
-  box-shadow: inset 0 1px 2px var(--well-inset);
+  width: 18px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, var(--tc, var(--emerald)) 44%, color-mix(in srgb, var(--ink) 18%, transparent));
+  border-radius: 5.5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, var(--well) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 2px rgba(0, 0, 0, 0.22);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.16s var(--ease-out), border-color 0.16s var(--ease-out), box-shadow 0.18s var(--ease-out), transform 0.16s var(--ease-out);
+  overflow: hidden;
+  transition: border-color 0.22s ease, box-shadow 0.28s ease, transform 0.16s var(--ease-out), background-color 0.22s ease;
 }
 
-.focus-box.celebrate { animation: qBoxFill 0.52s var(--ease-out); }
-.focus-box.uncheck-glow { animation: qBoxClear 0.48s var(--ease-out); }
+html[data-theme="light"] .focus-box {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(15, 29, 22, 0.04) 100%);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 29, 22, 0.07);
+}
+
+.focus-toggle:hover .focus-box {
+  border-color: var(--tc, var(--emerald));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 12px -3px color-mix(in srgb, var(--tc, var(--emerald)) 55%, transparent);
+}
+
+.focus-toggle:active .focus-box {
+  transform: scale(0.9);
+}
+
+.focus-box::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 100% 70% at 50% 0%, rgba(255, 255, 255, 0.4), transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, var(--tc, var(--emerald)) 92%, #fff), var(--tc, var(--emerald)) 52%, color-mix(in srgb, var(--tc, var(--emerald)) 78%, #000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.focus-box::after {
+  content: '';
+  position: relative;
+  z-index: 1;
+  width: 5px;
+  height: 8.5px;
+  border-right: 2px solid var(--tc, var(--emerald));
+  border-bottom: 2px solid var(--tc, var(--emerald));
+  opacity: 0;
+  transform: rotate(42deg) translate(-0.5px, -1px) scale(0.25);
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) 0.04s, opacity 0.16s ease 0.03s;
+}
+
+.focus-box.celebrate { animation: qBoxFill 0.5s var(--ease-out); }
+.focus-box.uncheck-glow { animation: qBoxClear 0.46s var(--ease-out); }
 
 @keyframes qBoxFill {
-  0%   { transform: scale(0.8); }
-  45%  { transform: scale(1.22); box-shadow: 0 0 18px 2px var(--tc, var(--emerald)); }
+  0%   { transform: scale(0.84); }
+  45%  { transform: scale(1.16); box-shadow: 0 0 18px 2px color-mix(in srgb, var(--tc, var(--emerald)) 65%, transparent); }
   100% { transform: scale(1); }
 }
 
 @keyframes qBoxClear {
-  0%   { transform: scale(1.1); box-shadow: 0 0 14px var(--tc, var(--emerald)); }
-  100% { transform: scale(1); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45); }
+  0%   { transform: scale(1.08); box-shadow: 0 0 14px color-mix(in srgb, var(--tc, var(--emerald)) 55%, transparent); }
+  100% { transform: scale(1); box-shadow: inset 0 1px 2px var(--well-inset); }
 }
 
+/* Dark & Light: crisp outlined checkbox with colored tick (no solid fill) */
 .focus-item.is-done .focus-box {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tc, var(--emerald)) 92%, #fff), var(--tc, var(--emerald)));
-  border-color: transparent;
-  box-shadow: 0 0 12px -1px color-mix(in srgb, var(--tc, var(--emerald)) 55%, transparent);
+  border-width: 1.5px;
+  border-color: var(--tc, var(--emerald));
+  background: color-mix(in srgb, var(--tc, var(--emerald)) 9%, transparent);
+  box-shadow: inset 0 0 8px -3px color-mix(in srgb, var(--tc, var(--emerald)) 32%, transparent), 0 0 10px -4px color-mix(in srgb, var(--tc, var(--emerald)) 42%, transparent);
+}
+
+html[data-theme="light"] .focus-item.is-done .focus-box {
+  background: color-mix(in srgb, var(--tc, var(--emerald)) 10%, #ffffff);
+  box-shadow: 0 1px 6px -2px color-mix(in srgb, var(--tc, var(--emerald)) 38%, transparent);
+}
+
+.focus-item.is-done .focus-box::before {
+  opacity: 0;
+  transform: scale(0.4);
 }
 
 .focus-item.is-done .focus-box::after {
-  content: '';
-  width: 4px;
-  height: 7px;
-  border-right: 2px solid var(--on-emerald);
-  border-bottom: 2px solid var(--on-emerald);
-  transform: rotate(42deg) translate(-0.5px, -1px);
+  opacity: 1;
+  transform: rotate(42deg) translate(-0.5px, -1px) scale(1);
+}
+
+/* Prism: luminous jewel fill with dark crisp tick */
+html[data-theme="prism"] .focus-item.is-done .focus-box {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--tc, var(--emerald)) 76%, #ffffff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 2px 12px -2px color-mix(in srgb, var(--tc, var(--emerald)) 55%, transparent);
+}
+
+html[data-theme="prism"] .focus-item.is-done .focus-box::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+html[data-theme="prism"] .focus-item.is-done .focus-box::after {
+  border-right-color: var(--on-emerald);
+  border-bottom-color: var(--on-emerald);
 }
 
 .focus-text {
@@ -206,24 +275,28 @@
 
 .focus-drop {
   flex: none;
-  border: 0;
+  border: 1px solid transparent;
   background: none;
   color: var(--ink-muted);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
-  padding: 5px 7px;
-  border-radius: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
   opacity: 0;
-  transition: opacity 0.14s var(--ease-out), color 0.14s var(--ease-out), background-color 0.14s var(--ease-out);
+  transition: opacity 0.14s var(--ease-out), color 0.14s var(--ease-out), background-color 0.14s var(--ease-out), border-color 0.14s var(--ease-out);
 }
 
 .focus-item:hover .focus-drop,
 .focus-drop:focus-visible { opacity: 1; }
-.focus-drop:hover { color: var(--danger); background: var(--danger-bg); }
+.focus-drop:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
 
 .focus-empty {
   padding: 28px 14px;
@@ -347,7 +420,7 @@
 }
 
 .metric-track {
-  height: 2px;
+  height: 1.5px;
   background: var(--track-bg);
   overflow: visible;
 }
@@ -355,9 +428,10 @@
 .metric-fill {
   position: relative;
   height: 100%;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--emerald) 32%, transparent), var(--emerald));
-  box-shadow: 0 0 12px -1px var(--emerald-glow);
-  transition: width 0.55s var(--ease-out);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--emerald) 24%, transparent), var(--emerald));
+  box-shadow: 0 0 8px -1px var(--emerald-glow);
+  will-change: width;
+  transition: width 0.68s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .metric-fill::after {
@@ -365,12 +439,12 @@
   position: absolute;
   right: -1px;
   top: 50%;
-  width: 4px;
-  height: 4px;
+  width: 3px;
+  height: 3px;
   transform: translateY(-50%);
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 0 8px 1px var(--emerald);
+  box-shadow: 0 0 6px 1px var(--emerald);
   opacity: 0;
   transition: opacity 0.2s var(--ease-out);
 }

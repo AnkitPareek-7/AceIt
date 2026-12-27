@@ -1,4 +1,4 @@
-/* Undo toast notifications and one-shot CSS animation replay */
+/* Undo toast notifications, one-shot CSS animation replay & smooth stat number rolling */
 import { $ } from './config.js';
 
 let undoAction = null;
@@ -46,7 +46,7 @@ $('toastUndo').addEventListener('click', () => {
 });
 
 export function triggerAnim(el, cls, ms = 1200) {
-  if (!el) return;
+  if (!el || document.documentElement.dataset.anim === 'off') return;
   clearTimeout(animTimers.get(el));
   el.classList.remove(cls);
   void el.offsetWidth;
@@ -55,18 +55,28 @@ export function triggerAnim(el, cls, ms = 1200) {
 }
 
 const numFrames = new WeakMap();
-const prefersReduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function renderStatText(el, val, unitHtml) {
   const text = `${+val.toFixed(1)}`;
-  if (unitHtml) el.innerHTML = `${text}${unitHtml}`;
-  else el.textContent = `${text}%`;
+  if (unitHtml) {
+    // Update the text node in place to avoid tearing down child elements each frame
+    if (el.firstChild && el.firstChild.nodeType === 3 && el.childNodes.length === 2) {
+      el.firstChild.nodeValue = text;
+    } else {
+      el.innerHTML = `${text}${unitHtml}`;
+    }
+  } else {
+    el.textContent = `${text}%`;
+  }
 }
 
-export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 520 } = {}) {
+export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 580 } = {}) {
   if (!el) return;
   const prevFrame = numFrames.get(el);
-  if (prevFrame) cancelAnimationFrame(prevFrame);
+  if (prevFrame) {
+    cancelAnimationFrame(prevFrame);
+    numFrames.delete(el);
+  }
 
   if (nextValue === null || nextValue === undefined || Number.isNaN(nextValue)) {
     delete el.dataset.num;
@@ -80,35 +90,28 @@ export function animateStatNumber(el, nextValue, { unitHtml = '', duration = 520
   const start = hasPrev ? parseFloat(el.dataset.num) : target;
   el.dataset.num = String(target);
 
-  if (!hasPrev || Math.abs(target - start) < 0.05 || prefersReduced()) {
+  if (!hasPrev || Math.abs(target - start) < 0.05 || document.documentElement.dataset.anim === 'off') {
     renderStatText(el, target, unitHtml);
     return;
   }
 
   const goingUp = target > start;
+  el.classList.remove('num-up', 'num-down');
   triggerAnim(el, goingUp ? 'num-up' : 'num-down', 680);
 
   const startedAt = performance.now();
-  const glyphs = '0123456789';
   const step = (now) => {
     const t = Math.min(1, (now - startedAt) / duration);
+    // Smooth cubic ease-out roll
     const eased = 1 - Math.pow(1 - t, 3);
     if (t < 1) {
-      const val = start + (target - start) * eased;
-      if (t < 0.42 && Math.round(now / 34) % 2 === 0) {
-        const whole = Math.round(val);
-        const jitter = glyphs[(Math.floor(now / 17) + whole) % 10];
-        const txt = `${whole}.${jitter}`;
-        if (unitHtml) el.innerHTML = `${txt}${unitHtml}`;
-        else el.textContent = `${txt}%`;
-      } else {
-        renderStatText(el, val, unitHtml);
-      }
+      renderStatText(el, start + (target - start) * eased, unitHtml);
       numFrames.set(el, requestAnimationFrame(step));
     } else {
       numFrames.delete(el);
       renderStatText(el, target, unitHtml);
     }
   };
+  renderStatText(el, start, unitHtml);
   numFrames.set(el, requestAnimationFrame(step));
 }

@@ -12,11 +12,11 @@ export const MAX_SAVED_COLORS = 8;
 export const DEFAULT_ACCENT = '#18ff7c';
 export const ACCENT_PRESETS = [
   { name: 'Lime', hex: '#18ff7c' },
-  { name: 'Mint', hex: '#00f0b5' },
+  { name: 'Cobalt', hex: '#4f7cff' },
   { name: 'Acid', hex: '#a3ff12' },
   { name: 'Cyan', hex: '#00e5ff' },
   { name: 'Amber', hex: '#ffb703' },
-  { name: 'Coral', hex: '#ff5d73' },
+  { name: 'Flare', hex: '#ff6b2b' },
   { name: 'Violet', hex: '#b388ff' }
 ];
 

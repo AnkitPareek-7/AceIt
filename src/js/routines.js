@@ -53,16 +53,28 @@ function makeDayPicker(box, select, hint) {
   return { get, set };
 }
 
-function makeTypeToggle(radioName, wrapEl, unitInput, goalInput) {
+function makeTypeToggle(radioName, wrapEl, unitField, unitInput, goalLabel, goalInput) {
   const radios = [...document.querySelectorAll(`input[name="${radioName}"]`)];
-  const sync = () => {
-    const isMeasure = get() === 'measure';
-    wrapEl.hidden = !isMeasure;
-    unitInput.required = isMeasure;
+  const get = () => {
+    const val = radios.find((r) => r.checked)?.value;
+    return val === 'measure' ? 'measure' : val === 'count' ? 'count' : 'simple';
   };
-  const get = () => radios.find((r) => r.checked)?.value === 'measure' ? 'measure' : 'simple';
+  const sync = () => {
+    const t = get();
+    const isMeasure = t === 'measure';
+    const isCount = t === 'count';
+    wrapEl.hidden = t === 'simple';
+    wrapEl.classList.toggle('is-single', isCount);
+    unitField.hidden = !isMeasure;
+    unitInput.required = isMeasure;
+    goalLabel.textContent = isCount ? 'Daily Target (opt.)' : 'Daily Goal (opt.)';
+    goalInput.placeholder = isCount ? 'e.g. 8' : 'e.g. 2';
+    goalInput.step = isCount ? '1' : 'any';
+    goalInput.min = isCount ? '1' : '0.01';
+  };
   const set = (type, unit = '', goal = null) => {
-    radios.forEach((r) => { r.checked = r.value === (type === 'measure' ? 'measure' : 'simple'); });
+    const norm = type === 'measure' ? 'measure' : type === 'count' ? 'count' : 'simple';
+    radios.forEach((r) => { r.checked = r.value === norm; });
     unitInput.value = unit || '';
     goalInput.value = goal ? String(goal) : '';
     sync();
@@ -102,8 +114,8 @@ function makeHabitColorPicker(swatchesEl, pickerEl) {
 
 const newPicker = makeDayPicker($('newDays'), $('newCadence'), $('newHint'));
 const editPicker = makeDayPicker($('editDays'), $('editCadence'), $('editHint'));
-const newType = makeTypeToggle('newType', $('newMeasureWrap'), $('newUnit'), $('newGoal'));
-const editType = makeTypeToggle('editType', $('editMeasureWrap'), $('editUnit'), $('editGoal'));
+const newType = makeTypeToggle('newType', $('newMeasureWrap'), $('newUnitField'), $('newUnit'), $('newGoalLabel'), $('newGoal'));
+const editType = makeTypeToggle('editType', $('editMeasureWrap'), $('editUnitField'), $('editUnit'), $('editGoalLabel'), $('editGoal'));
 const newColor = makeHabitColorPicker($('newColorSwatches'), $('newColorPicker'));
 const editColor = makeHabitColorPicker($('editColorSwatches'), $('editColorPicker'));
 
@@ -160,11 +172,13 @@ function focusTodayColumn(c) {
 
 function renderMatrix(c) {
   const today = todayDate();
+  const todayKey = keyOf(today);
   const days = Array.from({ length: c.n }, (_, i) => i + 1);
   const cycles = Math.ceil(c.n / 7);
   const wstart = (d) => (d % 7 === 1 ? 'wstart' : '');
 
   let names = '<tr class="r-wk"><th class="sub-heading" aria-label="Protocols"></th></tr><tr class="r-day"><th></th></tr>';
+  let prog = '<tr class="r-wk"><th class="prog-heading" aria-label="Progress">Prog</th></tr><tr class="r-day"><th class="prog-sub">So far</th></tr>';
   let grid = '<tr class="r-wk">';
   for (let w = 0; w < cycles; w++) {
     grid += `<th class="wk wstart" colspan="${Math.min(7, c.n - w * 7)}">W${w + 1}</th>`;
@@ -181,37 +195,68 @@ function renderMatrix(c) {
     const partial = r.days.length < 7;
     const st = streakStats(r, anchorDate, today);
     const sTitle = `Current streak: ${st.current} active ${st.current === 1 ? 'day' : 'days'} · Best: ${st.best}`;
-    const isMeasure = r.type === 'measure';
-    const unitTag = isMeasure
-      ? `<span class="unit-meta" title="Measure unit${r.goal ? ` · goal ${fmtNum(r.goal)} ${esc(r.unit || '')}` : ''}">${r.goal ? fmtNum(r.goal) : ''}${esc(r.unit || 'u')}</span><span class="meta-sep" aria-hidden="true">·</span>`
-      : '';
+    let unitTag = '';
+    if (r.type === 'measure') {
+      unitTag = `<span class="unit-meta" title="Measure unit${r.goal ? ` · goal ${fmtNum(r.goal)} ${esc(r.unit || '')}` : ''}">${r.goal ? fmtNum(r.goal) : ''}${esc(r.unit || 'u')}</span><span class="meta-sep" aria-hidden="true">·</span>`;
+    } else if (r.type === 'count') {
+      unitTag = `<span class="unit-meta" title="Count habit${r.goal ? ` · target ${fmtNum(r.goal)}` : ''}">${r.goal ? `${fmtNum(r.goal)}x` : '&times;'}</span><span class="meta-sep" aria-hidden="true">·</span>`;
+    }
     return `<tr class="r-row" data-idx="${i}" draggable="true" style="--c:${colorOf(r, i)}"><td class="name" title="Drag to reorder"><div class="name-row"><span class="drag-grip" aria-hidden="true">⋮⋮</span><span class="tag">${esc(r.name)}</span><span class="name-meta">${unitTag}<span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" data-streak="${st.current}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
   }).join('');
 
-  grid += routines.map((r, i) => `<tr class="r-row" style="--c:${colorOf(r, i)}">` + days.map((d) => {
-    const key = dayKey(c, d);
-    const state = cellState(r, new Date(c.y, c.m, d), anchorDate, today);
-    const off = state === 'locked' || state === 'future' || state === 'rest';
-    const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
+  prog += routines.map((r, i) => {
+    const sk = startOf(r, anchorDate);
+    const k = rangeStats(r, parseKey(sk), c.end, sk, todayKey);
+    const rate = k.planned ? Math.min(100, pct(k.done, k.planned)) : null;
+    const tip = k.planned
+      ? `${esc(r.name)}: ${k.done} of ${k.planned} active days (${fmt(rate)})`
+      : `${esc(r.name)}: no active days yet`;
+    return `<tr class="r-row" style="--c:${colorOf(r, i)}"><td class="prog-cell" data-prog-cell="${r.id}" title="${tip}"><div class="prog-wrap"><span class="prog-val" data-prog-id="${r.id}"${rate === null ? '' : ` data-num="${rate}"`}>${rate === null ? '&ndash;' : fmt(rate)}</span><div class="prog-track"><div class="prog-fill" data-prog-bar="${r.id}" style="width:${rate === null ? 0 : rate}%"></div></div></div></td></tr>`;
+  }).join('');
 
-    if (r.type === 'measure') {
-      const val = r.values?.[key] || 0;
-      const hasVal = val > 0;
-      const met = hasVal && (!r.goal || val >= r.goal);
-      const fillPct = hasVal && r.goal ? Math.min(100, (val / r.goal) * 100) : (hasVal ? 100 : 0);
-      const mCls = ['measure-cell', met ? 'is-filled' : hasVal ? 'is-partial' : ''].filter(Boolean).join(' ');
-      const unitStr = r.unit ? ` ${r.unit}` : '';
-      const tip = off
-        ? (CELL_NOTE[state] || '')
-        : `${esc(r.name)} (${key}): ${hasVal ? `${fmtNum(val)}${unitStr}` : 'not logged'}${r.goal ? ` / ${fmtNum(r.goal)}${unitStr}` : ''} — click to edit`;
-      return `<td class="${cls}"${tip ? ` title="${tip}"` : ''}><button type="button" class="${mCls}" data-id="${r.id}" data-key="${key}" style="--fill:${fillPct}%" ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key} ${hasVal ? fmtNum(val) + unitStr : 'empty'}">${hasVal ? esc(fmtNum(val)) : ''}</button></td>`;
-    }
+  grid += routines.map((r, i) => {
+    const startKey = startOf(r, anchorDate);
+    return `<tr class="r-row" style="--c:${colorOf(r, i)}">` + days.map((d) => {
+      const key = dayKey(c, d);
+      const state = cellState(r, new Date(c.y, c.m, d), anchorDate, today);
+      const off = state === 'locked' || state === 'future' || state === 'rest';
+      const missed = state === 'open' && key < todayKey && key >= startKey && !r.done[key];
+      const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
 
-    return `<td class="${cls}"${CELL_NOTE[state] ? ` title="${CELL_NOTE[state]}"` : ''}><input type="checkbox" class="check" data-id="${r.id}" data-key="${key}" ${r.done[key] ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key}"></td>`;
-  }).join('') + '</tr>').join('');
+      if (r.type === 'count') {
+        const val = Math.round(r.values?.[key] || 0);
+        const hasVal = val > 0;
+        const met = hasVal && (!r.goal || val >= r.goal);
+        const fillPct = hasVal && r.goal ? Math.min(100, (val / r.goal) * 100) : (hasVal ? 100 : 0);
+        const mCls = ['measure-cell count-cell', met ? 'is-filled' : hasVal ? 'is-partial' : '', missed ? 'is-missed' : ''].filter(Boolean).join(' ');
+        const tip = off
+          ? (CELL_NOTE[state] || '')
+          : `${esc(r.name)} (${key}): ${val}${r.goal ? ` / ${fmtNum(r.goal)}` : ''}${missed ? ' · missed' : ''} — click +1 · Shift/right-click −1`;
+        return `<td class="${cls}"${tip ? ` title="${tip}"` : ''}><button type="button" class="${mCls}" data-kind="count" data-id="${r.id}" data-key="${key}" style="--fill:${fillPct}%" ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key} count ${val}${missed ? ' missed' : ''}">${hasVal ? val : ''}</button></td>`;
+      }
+
+      if (r.type === 'measure') {
+        const val = r.values?.[key] || 0;
+        const hasVal = val > 0;
+        const met = hasVal && (!r.goal || val >= r.goal);
+        const fillPct = hasVal && r.goal ? Math.min(100, (val / r.goal) * 100) : (hasVal ? 100 : 0);
+        const mCls = ['measure-cell', met ? 'is-filled' : hasVal ? 'is-partial' : '', missed ? 'is-missed' : ''].filter(Boolean).join(' ');
+        const unitStr = r.unit ? ` ${r.unit}` : '';
+        const tip = off
+          ? (CELL_NOTE[state] || '')
+          : `${esc(r.name)} (${key}): ${hasVal ? `${fmtNum(val)}${unitStr}` : 'not logged'}${r.goal ? ` / ${fmtNum(r.goal)}${unitStr}` : ''}${missed ? ' · missed' : ''} — click to edit`;
+        return `<td class="${cls}"${tip ? ` title="${tip}"` : ''}><button type="button" class="${mCls}" data-kind="measure" data-id="${r.id}" data-key="${key}" style="--fill:${fillPct}%" ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key} ${hasVal ? fmtNum(val) + unitStr : 'empty'}${missed ? ' missed' : ''}">${hasVal ? esc(fmtNum(val)) : ''}</button></td>`;
+      }
+
+      const cCls = missed ? 'check is-missed' : 'check';
+      const tip = CELL_NOTE[state] || (missed ? `${esc(r.name)} (${key}): missed` : '');
+      return `<td class="${cls}"${tip ? ` title="${tip}"` : ''}><input type="checkbox" class="${cCls}" data-id="${r.id}" data-key="${key}" ${r.done[key] ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="${esc(r.name)} ${key}${missed ? ' missed' : ''}"></td>`;
+    }).join('') + '</tr>';
+  }).join('');
 
   $('routineNames').innerHTML = names;
   $('matrixTable').innerHTML = grid;
+  $('routineProgress').innerHTML = prog;
   $('matrixWrap').hidden = !routines.length;
   $('matrixEmpty').hidden = routines.length > 0;
   focusTodayColumn(c);
@@ -238,6 +283,27 @@ function updateStreakBadges() {
   }
 }
 
+function updateProgressColumn() {
+  const c = calendar();
+  const todayKey = keyOf(todayDate());
+  for (const r of routines) {
+    const valEl = document.querySelector(`[data-prog-id="${r.id}"]`);
+    const barEl = document.querySelector(`[data-prog-bar="${r.id}"]`);
+    const cellEl = document.querySelector(`[data-prog-cell="${r.id}"]`);
+    if (!valEl || !barEl) continue;
+    const sk = startOf(r, anchorDate);
+    const k = rangeStats(r, parseKey(sk), c.end, sk, todayKey);
+    const rate = k.planned ? Math.min(100, pct(k.done, k.planned)) : null;
+    animateStatNumber(valEl, rate, { duration: 540 });
+    barEl.style.width = `${rate === null ? 0 : rate}%`;
+    if (cellEl) {
+      cellEl.title = k.planned
+        ? `${r.name}: ${k.done} of ${k.planned} active days (${fmt(rate)})`
+        : `${r.name}: no active days yet`;
+    }
+  }
+}
+
 function drawChart(chartId, avgId, entries, celebrate = false) {
   const el = $(chartId);
   const sig = JSON.stringify(entries.map((e, i) => `${i}:${e.label}`));
@@ -249,6 +315,8 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
     el.querySelectorAll('.bar').forEach((bar, i) => {
       const e = entries[i];
       const was = parseFloat(bar.dataset.to) || 0;
+      const increased = e.v > was + 0.01;
+      const decreased = e.v < was - 0.01;
       bar.dataset.to = e.v;
       bar.title = e.t;
       bar.style.setProperty('--bc', e.c);
@@ -257,11 +325,19 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
         delete valSpan.dataset.num;
         valSpan.textContent = '\u2013';
       } else {
-        animateStatNumber(valSpan, e.v, { duration: 420 });
+        animateStatNumber(valSpan, e.v, { duration: 540 });
       }
-      bar.style.height = `${e.v}%`;
-      if (celebrate && e.v > was + 0.01) triggerAnim(bar, 'bar-up', 850);
-      else if (e.v < was - 0.01) triggerAnim(bar, 'bar-down', 650);
+      // Restart pulse animation BEFORE updating height so forced reflow doesn't cancel the height transition
+      if (celebrate && increased) {
+        bar.classList.remove('bar-down');
+        triggerAnim(bar, 'bar-up', 850);
+      } else if (decreased) {
+        bar.classList.remove('bar-up');
+        triggerAnim(bar, 'bar-down', 650);
+      }
+      requestAnimationFrame(() => {
+        bar.style.height = `${e.v}%`;
+      });
     });
     return;
   }
@@ -272,12 +348,14 @@ function drawChart(chartId, avgId, entries, celebrate = false) {
   ).join('') : '<p class="chart-empty">&ndash;</p>';
 
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.querySelectorAll('.bar').forEach((bar) => { bar.style.height = `${bar.dataset.to}%`; });
+    el.querySelectorAll('.bar').forEach((bar) => {
+      bar.style.height = `${bar.dataset.to}%`;
+    });
   }));
 }
 
-function sumMeasure(r, from, to, startKey) {
-  if (r.type !== 'measure' || !r.values) return 0;
+function sumValues(r, from, to, startKey) {
+  if ((r.type !== 'measure' && r.type !== 'count') || !r.values) return 0;
   let total = 0;
   for (const d = new Date(from.getFullYear(), from.getMonth(), from.getDate()); d <= to; d.setDate(d.getDate() + 1)) {
     const key = keyOf(d);
@@ -295,8 +373,10 @@ function renderCharts(c, celebrate = false) {
     if (!k.planned) return { label: r.name, v: 0, l: '\u2013', c: color, t: `${r.name}: ${emptyReason(r, endKey)}` };
     const v = Math.min(100, pct(k.done, k.planned));
     const extra = r.type === 'measure'
-      ? ` · total ${fmtNum(sumMeasure(r, from, to, startKey(r)))}${r.unit ? ` ${r.unit}` : ''}`
-      : '';
+      ? ` · total ${fmtNum(sumValues(r, from, to, startKey(r)))}${r.unit ? ` ${r.unit}` : ''}`
+      : r.type === 'count'
+        ? ` · total ${Math.round(sumValues(r, from, to, startKey(r)))}`
+        : '';
     return { label: r.name, v, c: color, t: `${r.name}: ${k.done} of ${k.planned} active days (${fmt(v)})${extra}` };
   };
 
@@ -355,7 +435,11 @@ function renderRoutineRadioList() {
           <button type="button" class="order-btn" data-move="1" data-idx="${i}" title="Move down" aria-label="Move ${esc(r.name)} down" ${i === routines.length - 1 ? 'disabled' : ''}>&darr;</button>
         </span>`
       : '';
-    const typeTag = r.type === 'measure' ? `<span class="dialog-unit">${esc(r.unit || 'unit')}</span>` : '';
+    const typeTag = r.type === 'measure'
+      ? `<span class="dialog-unit">${esc(r.unit || 'unit')}</span>`
+      : r.type === 'count'
+        ? `<span class="dialog-unit">${r.goal ? `${fmtNum(r.goal)}x` : 'cnt'}</span>`
+        : '';
     return `<div class="dialog-row-wrap"><label class="dialog-row"><input type="radio" name="selectedRoutine" value="${i}" ${i === selectedIndex ? 'checked' : ''}><span class="dialog-swatch" style="--c:${colorOf(r, i)}"></span><span class="dialog-name">${esc(r.name)}</span>${typeTag}</label>${orderBtns}</div>`;
   }).join('');
 }
@@ -510,11 +594,15 @@ export function initRoutines() {
     const r = routines.find((x) => x.id === el.dataset.id);
     if (!r) return;
     const key = el.dataset.key;
+    const today = todayDate();
+    const todayKey = keyOf(today);
+    const st = cellState(r, parseKey(key), anchorDate, today);
     if (el.checked) {
       r.done[key] = true;
       if (key < r.start) r.start = key;
-      el.classList.remove('uncheck-glow');
+      el.classList.remove('uncheck-glow', 'is-missed');
       el.parentElement.classList.remove('uncheck-glow');
+      el.parentElement.title = '';
       triggerAnim(el, 'celebrate', 650);
       triggerAnim(el.parentElement, 'celebrate', 650);
     } else {
@@ -523,22 +611,101 @@ export function initRoutines() {
       el.parentElement.classList.remove('celebrate');
       triggerAnim(el, 'uncheck-glow', 540);
       triggerAnim(el.parentElement, 'uncheck-glow', 540);
-      if (cellState(r, parseKey(key), anchorDate, todayDate()) === 'rest') {
+      const afterState = cellState(r, parseKey(key), anchorDate, today);
+      if (afterState === 'rest') {
         el.disabled = true;
+        el.classList.remove('is-missed');
         el.parentElement.classList.add('rest');
         el.parentElement.title = CELL_NOTE.rest;
+      } else {
+        const missedNow = st === 'open' && key < todayKey && key >= startOf(r, anchorDate);
+        el.classList.toggle('is-missed', missedNow);
+        el.parentElement.title = missedNow ? `${r.name} (${key}): missed` : '';
       }
     }
     saveRoutines(routines);
     updateStreakBadges();
+    updateProgressColumn();
     renderCharts(calendar(), el.checked);
   });
 
-  // Measure cell click
+  // Adjust a count habit directly in-cell (+1 / -1)
+  const stepCountCell = (btn, delta) => {
+    const id = btn.dataset.id;
+    const key = btn.dataset.key;
+    const r = routines.find((x) => x.id === id);
+    if (!r) return;
+    if (!r.values) r.values = {};
+    const prev = Math.round(r.values[key] || 0);
+    const next = Math.max(0, prev + delta);
+    const prevDone = !!r.done[key];
+    let celebrate = false;
+
+    if (next > 0) {
+      r.values[key] = next;
+      const met = !r.goal || next >= r.goal;
+      if (met) {
+        r.done[key] = true;
+        if (key < r.start) r.start = key;
+        celebrate = !prevDone;
+      } else {
+        delete r.done[key];
+      }
+    } else {
+      delete r.values[key];
+      delete r.done[key];
+    }
+
+    saveRoutines(routines);
+    const today = todayDate();
+    const todayKey = keyOf(today);
+    const stNow = cellState(r, parseKey(key), anchorDate, today);
+    const metNow = next > 0 && (!r.goal || next >= r.goal);
+    const missedNow = stNow === 'open' && key < todayKey && key >= startOf(r, anchorDate) && !r.done[key];
+    const fillPct = next > 0 && r.goal ? Math.min(100, (next / r.goal) * 100) : (next > 0 ? 100 : 0);
+    btn.textContent = next > 0 ? String(next) : '';
+    btn.style.setProperty('--fill', `${fillPct}%`);
+    btn.classList.toggle('is-filled', metNow);
+    btn.classList.toggle('is-partial', next > 0 && !metNow);
+    btn.classList.toggle('is-missed', missedNow);
+    btn.setAttribute('aria-label', `${r.name} ${key} count ${next}${missedNow ? ' missed' : ''}`);
+    btn.parentElement.title = `${r.name} (${key}): ${next}${r.goal ? ` / ${fmtNum(r.goal)}` : ''}${missedNow ? ' · missed' : ''} — click +1 · Shift/right-click −1`;
+
+    const cls = delta > 0 ? 'celebrate' : 'uncheck-glow';
+    btn.classList.remove('celebrate', 'uncheck-glow');
+    btn.parentElement.classList.remove('celebrate', 'uncheck-glow');
+    triggerAnim(btn, cls, 560);
+    triggerAnim(btn.parentElement, cls, 560);
+
+    if (next === 0 && stNow === 'rest') {
+      btn.disabled = true;
+      btn.classList.remove('is-missed');
+      btn.parentElement.classList.add('rest');
+      btn.parentElement.title = CELL_NOTE.rest;
+    }
+
+    updateStreakBadges();
+    updateProgressColumn();
+    renderCharts(calendar(), celebrate || (delta > 0 && next > 0));
+  };
+
+  // Count (+1 / Shift-click -1) & Measure cell click
   $('matrixTable').addEventListener('click', (e) => {
     const btn = e.target.closest('.measure-cell');
     if (!btn || btn.disabled) return;
+    if (btn.dataset.kind === 'count') {
+      stepCountCell(btn, e.shiftKey ? -1 : 1);
+      return;
+    }
     openMeasureDialog(btn.dataset.id, btn.dataset.key, btn);
+  });
+
+  // Right-click decrements a Count cell by 1
+  $('matrixTable').addEventListener('contextmenu', (e) => {
+    const btn = e.target.closest('.measure-cell[data-kind="count"]');
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    stepCountCell(btn, -1);
   });
 
   // Direct drag-and-drop reordering on #routineNames rows
@@ -602,7 +769,11 @@ export function initRoutines() {
     const type = newType.get();
     const unit = type === 'measure' ? cleanUnit($('newUnit').value) : '';
     if (type === 'measure' && !unit) { $('newUnit').focus(); return; }
-    const goal = type === 'measure' ? cleanGoal($('newGoal').value) : null;
+    const goal = type === 'measure'
+      ? cleanGoal($('newGoal').value)
+      : type === 'count'
+        ? (cleanGoal($('newGoal').value) ? Math.max(1, Math.round(cleanGoal($('newGoal').value))) : null)
+        : null;
     routines.push(makeRoutine(name, newPicker.get(), { type, unit, goal, color: newColor.get() }));
     saveRoutines(routines);
     renderAll();
@@ -668,15 +839,27 @@ export function initRoutines() {
       const type = editType.get();
       const unit = type === 'measure' ? cleanUnit($('editUnit').value) : '';
       if (type === 'measure' && !unit) { $('editUnit').focus(); return; }
-      const goal = type === 'measure' ? cleanGoal($('editGoal').value) : null;
+      const goal = type === 'measure'
+        ? cleanGoal($('editGoal').value)
+        : type === 'count'
+          ? (cleanGoal($('editGoal').value) ? Math.max(1, Math.round(cleanGoal($('editGoal').value))) : null)
+          : null;
       r.name = name;
       r.days = sortDays(editPicker.get());
       r.color = editColor.get();
       r.type = type;
-      if (type === 'measure') {
-        r.unit = unit;
+      if (type === 'measure' || type === 'count') {
+        if (type === 'measure') r.unit = unit;
+        else delete r.unit;
         r.goal = goal;
         if (!r.values) r.values = {};
+        if (type === 'count') {
+          for (const k of Object.keys(r.values)) {
+            const iv = Math.round(r.values[k]);
+            if (iv > 0) r.values[k] = iv;
+            else delete r.values[k];
+          }
+        }
         // Re-evaluate completion against updated goal if numeric values exist
         for (const k of Object.keys(r.values)) {
           if (r.values[k] > 0) {

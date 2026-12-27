@@ -44,18 +44,19 @@ function buildCsv(routines, anchorDate) {
     const total = Object.values(r.done).filter(Boolean).length;
     const cadence = r.days.length === 7 ? 'Daily (7D)' : r.days.map(abbr).join(' ');
     const isMeasure = r.type === 'measure';
+    const isCount = r.type === 'count';
     const line = [
       r.name,
-      isMeasure ? 'measure' : 'simple',
+      isMeasure ? 'measure' : isCount ? 'count' : 'simple',
       isMeasure ? (r.unit || '') : '',
-      isMeasure && r.goal ? r.goal : '',
+      (isMeasure || isCount) && r.goal ? r.goal : '',
       cadence,
       startOf(r, anchorDate),
       streak.current,
       streak.best,
       total,
       ...dates.map((k) => {
-        if (isMeasure) return r.values?.[k] > 0 ? String(r.values[k]) : '0';
+        if (isMeasure || isCount) return r.values?.[k] > 0 ? String(r.values[k]) : '0';
         return r.done[k] ? '1' : '0';
       })
     ];

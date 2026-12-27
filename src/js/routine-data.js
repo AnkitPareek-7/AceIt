@@ -37,11 +37,14 @@ export function cleanGoal(goal) {
 
 export function makeRoutine(name, days, opts = {}) {
   const sorted = sortDays(days);
-  const type = opts.type === 'measure' ? 'measure' : 'simple';
+  const type = opts.type === 'measure' ? 'measure' : opts.type === 'count' ? 'count' : 'simple';
   const color = typeof opts.color === 'string' && HEX_RE.test(opts.color) ? opts.color.toLowerCase() : null;
   const routine = { id: uid(), name, days: sorted, start: keyOf(new Date()), done: {}, type, color };
   if (type === 'measure') {
     routine.unit = cleanUnit(opts.unit);
+    routine.goal = cleanGoal(opts.goal);
+    routine.values = {};
+  } else if (type === 'count') {
     routine.goal = cleanGoal(opts.goal);
     routine.values = {};
   }
@@ -77,10 +80,13 @@ export function repairRoutines(data) {
     const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, NAME_MAX).trim() : '';
     const days = isValidDays(raw.days) ? sortDays(raw.days) : [...WEEK_ORDER];
     const color = typeof raw.color === 'string' && HEX_RE.test(raw.color) ? raw.color.toLowerCase() : null;
-    const type = raw.type === 'measure' ? 'measure' : 'simple';
+    const type = raw.type === 'measure' ? 'measure' : raw.type === 'count' ? 'count' : 'simple';
     const routine = { id, name: name || `Routine ${i + 1}`, days, start, done, type, color };
     if (type === 'measure') {
       routine.unit = cleanUnit(raw.unit);
+      routine.goal = cleanGoal(raw.goal);
+      routine.values = values;
+    } else if (type === 'count') {
       routine.goal = cleanGoal(raw.goal);
       routine.values = values;
     }

@@ -109,12 +109,19 @@ function updateBox(id, { label, sub, rate, title }, celebrate) {
   const next = rate ?? 0;
   box.querySelector('.sb-label').textContent = label;
   box.querySelector('.sb-sub').textContent = sub;
-  animateStatNumber(value, rate, { unitHtml: '<span class="sb-unit">%</span>' });
+  animateStatNumber(value, rate, { unitHtml: '<span class="sb-unit">%</span>', duration: 580 });
   box.title = title;
   box.dataset.rate = next;
-  fill.style.width = `${next}%`;
-  if (celebrate && next > prev + 0.01) triggerAnim(fill, 'bar-up', 760);
-  else if (next < prev - 0.01) triggerAnim(fill, 'bar-down', 600);
+  if (celebrate && next > prev + 0.01) {
+    fill.classList.remove('bar-down');
+    triggerAnim(fill, 'bar-up', 780);
+  } else if (next < prev - 0.01) {
+    fill.classList.remove('bar-up');
+    triggerAnim(fill, 'bar-down', 620);
+  }
+  requestAnimationFrame(() => {
+    fill.style.width = `${next}%`;
+  });
 }
 
 function renderSummary(celebrate = false) {

@@ -12,6 +12,7 @@
   --surface-raised: #0d1210;
   --well: #060908;
   --head-fill: #0c110f;
+  --protocol-head: #060908;
 
   --ink: #ecf5f0;
   --ink-soft: #c5d6cc;
@@ -24,15 +25,15 @@
   --cell-line: rgba(236, 245, 240, 0.045);
 
   --emerald: #18ff7c;
-  --emerald-soft: rgba(24, 255, 124, 0.10);
-  --emerald-glow: rgba(24, 255, 124, 0.34);
-  --emerald-dim: rgba(24, 255, 124, 0.50);
-  --glow-title: rgba(24, 255, 124, 0.21);
-  --glow-ambient: rgba(24, 255, 124, 0.13);
-  --glow-secondary: rgba(0, 201, 194, 0.12);
-  --glow-tertiary: rgba(184, 255, 56, 0.085);
-  --scanline: rgba(255, 255, 255, 0.012);
-  --dot-tint: rgba(236, 245, 240, 0.04);
+  --emerald-soft: rgba(24, 255, 124, 0.085);
+  --emerald-glow: rgba(24, 255, 124, 0.24);
+  --emerald-dim: rgba(24, 255, 124, 0.44);
+  --glow-title: rgba(24, 255, 124, 0.14);
+  --glow-ambient: transparent;
+  --glow-secondary: transparent;
+  --glow-tertiary: transparent;
+  --scanline: rgba(255, 255, 255, 0.008);
+  --dot-tint: transparent;
   --on-emerald: #031008;
 
   --c1: #18ff7c;
@@ -78,6 +79,7 @@ html[data-theme="light"] {
   --surface-raised: #f8faf9;
   --well: #ebf0ed;
   --head-fill: #e6ece8;
+  --protocol-head: #fbfdfc;
 
   --ink: #0f1d16;
   --ink-soft: #263930;
@@ -114,4 +116,74 @@ html[data-theme="light"] {
   --well-inset: rgba(15, 29, 22, 0.08);
   --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 42px -26px rgba(15, 29, 22, 0.24);
   --shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 28px 70px -16px rgba(15, 29, 22, 0.28);
+}
+
+/* Prism: 1:2:4 Curved Gradient (Light : Asset Color : Black) & Pure Transparent Blur Glass */
+html[data-theme="prism"] {
+  color-scheme: dark;
+
+  --canvas: #000000;
+  --surface: transparent;
+  --surface-raised: rgba(255, 255, 255, 0.04);
+  --well: transparent;
+  --head-fill: transparent;
+  --protocol-head: transparent;
+
+  --ink: #f4f6fa;
+  --ink-soft: #d6dce8;
+  --ink-dim: #9aa5b8;
+  --ink-muted: #6f7a8e;
+
+  --rule: rgba(255, 255, 255, 0.10);
+  --rule-hover: rgba(255, 255, 255, 0.18);
+  --cell-line: rgba(255, 255, 255, 0.06);
+
+  --scanline: transparent;
+  --dot-tint: transparent;
+
+  --prism-grad-light: color-mix(in srgb, var(--emerald) 16%, #f4f6fa);
+  --prism-grad-mid: var(--emerald);
+  --prism-grad-deep: #000000;
+  --prism-grad-a: rgba(255, 255, 255, 0.36);
+  --prism-grad-b: color-mix(in srgb, var(--emerald) 28%, transparent);
+  --prism-grad-c: color-mix(in srgb, var(--c4) 18%, transparent);
+  --prism-grad-shift: #000000;
+
+  --cell-idle: rgba(255, 255, 255, 0.035);
+  --cell-border: rgba(255, 255, 255, 0.14);
+  --cell-rest-dot: rgba(255, 255, 255, 0.16);
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --card-hover: rgba(255, 255, 255, 0.04);
+  --track-bg: rgba(255, 255, 255, 0.10);
+  --btn-bg: rgba(10, 12, 18, 0.78);
+  --ctrl-bg: rgba(10, 12, 18, 0.78);
+
+  --danger: #ff737c;
+  --danger-bg: rgba(255, 115, 124, 0.14);
+  --danger-text: #160508;
+
+  --backdrop: rgba(0, 0, 0, 0.62);
+  --glass-panel: transparent;
+  --glass-head: transparent;
+  --glass-well: transparent;
+  --glass-dialog: rgba(10, 11, 15, 0.62);
+  --toast-bg: rgba(10, 11, 15, 0.80);
+  --specular: rgba(255, 255, 255, 0.12);
+  --well-inset: rgba(0, 0, 0, 0.08);
+  --radius-panel: 16px;
+  --radius-ui: 10px;
+  --shadow-panel:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--emerald) 58%, transparent),
+    inset 0 -5px 12px -9px color-mix(in srgb, var(--emerald) 32%, transparent),
+    0 9px 22px -14px color-mix(in srgb, var(--emerald) 40%, transparent),
+    0 0 16px -10px color-mix(in srgb, var(--emerald) 24%, transparent),
+    0 14px 30px -18px rgba(0, 0, 0, 0.56);
+  --shadow-modal:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1.5px 0 color-mix(in srgb, var(--emerald) 58%, transparent),
+    inset 0 -5px 12px -9px color-mix(in srgb, var(--emerald) 30%, transparent),
+    0 12px 28px -14px color-mix(in srgb, var(--emerald) 38%, transparent),
+    0 0 20px -10px color-mix(in srgb, var(--emerald) 22%, transparent),
+    0 20px 48px -18px rgba(0, 0, 0, 0.68);
 }

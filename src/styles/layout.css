@@ -10,12 +10,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--canvas);
+  background-color: #09090b;
   background-image:
-    radial-gradient(ellipse 42% 230px at 14% 0%, var(--glow-title), transparent 72%),
-    radial-gradient(ellipse 72% 400px at 22% -4%, var(--glow-ambient), transparent 74%),
-    radial-gradient(ellipse 52% 360px at 90% 96%, var(--glow-secondary), transparent 72%),
-    radial-gradient(ellipse 44% 300px at 84% 12%, var(--glow-tertiary), transparent 72%),
+    radial-gradient(ellipse 36% 145px at 9% 0%, var(--glow-title), transparent 72%),
     repeating-linear-gradient(
       to bottom,
       var(--scanline) 0px,
@@ -23,8 +20,8 @@ body {
       transparent 1px,
       transparent 3px
     ),
-    radial-gradient(var(--dot-tint) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 3px, 28px 28px;
+    linear-gradient(180deg, #2d2e30 0%, #09090b 100%);
+  background-size: 100% 100%, 100% 3px, 100% 100%;
   background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body);
@@ -33,14 +30,30 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-html[data-scanlines="off"] body {
+html[data-theme="light"] body {
+  background-color: var(--canvas);
   background-image:
     radial-gradient(ellipse 42% 230px at 14% 0%, var(--glow-title), transparent 72%),
     radial-gradient(ellipse 72% 400px at 22% -4%, var(--glow-ambient), transparent 74%),
     radial-gradient(ellipse 52% 360px at 90% 96%, var(--glow-secondary), transparent 72%),
-    radial-gradient(ellipse 44% 300px at 84% 12%, var(--glow-tertiary), transparent 72%),
     radial-gradient(var(--dot-tint) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+}
+
+html[data-scanlines="off"] body {
+  background-image:
+    radial-gradient(ellipse 36% 145px at 9% 0%, var(--glow-title), transparent 72%),
+    linear-gradient(180deg, #2d2e30 0%, #09090b 100%);
+  background-size: 100% 100%, 100% 100%;
+}
+
+html[data-theme="light"][data-scanlines="off"] body {
+  background-image:
+    radial-gradient(ellipse 42% 230px at 14% 0%, var(--glow-title), transparent 72%),
+    radial-gradient(ellipse 72% 400px at 22% -4%, var(--glow-ambient), transparent 74%),
+    radial-gradient(ellipse 52% 360px at 90% 96%, var(--glow-secondary), transparent 72%),
+    radial-gradient(var(--dot-tint) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
 }
 
 html[data-cursor="off"] .term-cursor {
@@ -57,6 +70,198 @@ body::after {
   opacity: 0.024;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 160px 160px;
+}
+
+/* Prism: 1:2:4 Elongated Elliptical Gradient (Top-Left sweeping right), Pure Transparent Blur Glass & Dark Buttons */
+html[data-theme="prism"] body {
+  background-color: #000000;
+  /* Elongated ellipse sweeping toward the right in 1:2:4 proportion (light : asset color +30% : black) */
+  background-image:
+    radial-gradient(ellipse 74% 24% at 4% 0%, rgba(255, 255, 255, 0.90) 0%, color-mix(in srgb, var(--prism-grad-light) 74%, rgba(255, 255, 255, 0.54)) 36%, transparent 74%),
+    radial-gradient(ellipse 128% 58% at 8% -2%, color-mix(in srgb, var(--emerald) 68%, #0a0b10) 0%, color-mix(in srgb, var(--emerald) 44%, #06070a) 42%, color-mix(in srgb, var(--emerald) 18%, #020204) 68%, transparent 88%),
+    linear-gradient(180deg, #07080c 0%, #000000 100%);
+  background-size: 100% 100%;
+  background-attachment: fixed;
+}
+
+/* Remove extra drift sheen, noise & corner ticks for clean pure glass */
+html[data-theme="prism"] body::before,
+html[data-theme="prism"] body::after,
+html[data-theme="prism"] .matrix-panel::before,
+html[data-theme="prism"] .matrix-panel::after,
+html[data-theme="prism"] .masthead-left::before {
+  display: none;
+}
+
+/* Top-left wordmark sits inside the bright half-moon glow -> crisp dark text */
+html[data-theme="prism"] .masthead {
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+html[data-theme="prism"] .masthead::after {
+  width: 160px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(12, 14, 22, 0.36), transparent);
+  box-shadow: none;
+  opacity: 0.55;
+}
+html[data-theme="prism"] .wordmark {
+  color: rgba(10, 12, 18, 0.94);
+  text-shadow: none;
+}
+
+/* Ace (Prism): Pure transparent blur glass cards with thin bottom curvy outline glow & subtle asset-color blur shadow */
+html[data-theme="prism"] .panel {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  border-bottom-color: color-mix(in srgb, var(--emerald) 52%, rgba(255, 255, 255, 0.12));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: var(--shadow-panel);
+}
+html[data-theme="prism"] .queue-panel {
+  border-top-color: rgba(255, 255, 255, 0.24);
+  border-bottom-color: color-mix(in srgb, var(--emerald) 52%, rgba(255, 255, 255, 0.12));
+}
+html[data-theme="prism"] .panel-head {
+  background: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+/* Right panel title sits over the dark outer half of the canvas -> crisp light text */
+html[data-theme="prism"] .panel-head h2 {
+  color: #f4f6fa;
+}
+html[data-theme="prism"] .head-progress span {
+  box-shadow: none;
+}
+
+/* Subsections are strictly transparent blur glass */
+html[data-theme="prism"] .matrix-wrap,
+html[data-theme="prism"] .empty-setup,
+html[data-theme="prism"] .setup-row,
+html[data-theme="prism"] .entry-form,
+html[data-theme="prism"] .focus-mode-bar,
+html[data-theme="prism"] .focus-carry-bar,
+html[data-theme="prism"] .focus-empty {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: none;
+}
+html[data-theme="prism"] .matrix-wrap {
+  border-bottom-color: color-mix(in srgb, var(--emerald) 34%, rgba(255, 255, 255, 0.10));
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--emerald) 28%, transparent), 0 6px 16px -12px color-mix(in srgb, var(--emerald) 24%, transparent);
+}
+html[data-theme="prism"] .metrics-grid,
+html[data-theme="prism"] .stat-boxes {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.10);
+  gap: 0;
+}
+html[data-theme="prism"] .metric-card,
+html[data-theme="prism"] .stat-box,
+html[data-theme="prism"] .stat-box.is-today {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+}
+html[data-theme="prism"] .metric-card:hover,
+html[data-theme="prism"] .stat-box:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+html[data-theme="prism"] .focus-item.is-done {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* All buttons dark in Prism theme (crisp light ink on dark surfaces) */
+html[data-theme="prism"] .icon-btn,
+html[data-theme="prism"] .ctrl-btn,
+html[data-theme="prism"] .primary-btn,
+html[data-theme="prism"] .order-btn,
+html[data-theme="prism"] .toast-undo {
+  background: rgba(10, 12, 18, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+  color: #f4f6fa;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+html[data-theme="prism"] .icon-btn:hover,
+html[data-theme="prism"] .ctrl-btn:hover:not(:disabled),
+html[data-theme="prism"] .primary-btn:hover,
+html[data-theme="prism"] .order-btn:hover:not(:disabled),
+html[data-theme="prism"] .toast-undo:hover {
+  background: rgba(24, 28, 38, 0.90);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  box-shadow: none;
+  filter: none;
+}
+html[data-theme="prism"] .primary-btn.danger {
+  background: rgba(180, 40, 52, 0.86);
+  border-color: rgba(255, 115, 124, 0.45);
+  color: #ffffff;
+}
+html[data-theme="prism"] .danger-outline:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 65%, transparent);
+  background: rgba(48, 12, 16, 0.88);
+}
+
+/* Dark pager rails keep their internal month/date readouts crisp light */
+html[data-theme="prism"] .pager {
+  background: rgba(10, 12, 18, 0.80);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+html[data-theme="prism"] .pager .month-heading,
+html[data-theme="prism"] .pager .date-readout {
+  color: #f4f6fa;
+}
+html[data-theme="prism"] .pager .ctrl-btn {
+  background: transparent;
+  border-color: transparent;
+  color: #e4e9f2;
+}
+html[data-theme="prism"] .pager .ctrl-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+}
+html[data-theme="prism"] .pager .today-btn::before {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="prism"] .btn-swatch {
+  border-radius: 50%;
+  box-shadow: none;
+}
+html[data-theme="prism"] .bar {
+  border-radius: 4px 4px 0 0;
+  border-top-width: 1px;
+  box-shadow: none;
+}
+html[data-theme="prism"] .metric-track,
+html[data-theme="prism"] .metric-fill {
+  border-radius: 99px;
+}
+html[data-theme="prism"] .metric-avg,
+html[data-theme="prism"] .sb-value,
+html[data-theme="prism"] .stat-box.is-today .sb-value {
+  text-shadow: none;
+}
+html[data-theme="prism"] .stat-box.is-today .sb-value {
+  color: #f4f6fa;
+}
+html[data-theme="prism"] .timeline-note {
+  color: rgba(10, 12, 18, 0.86);
+  font-weight: 500;
+}
+html[data-theme="prism"] .timeline-note::before {
+  color: rgba(10, 12, 18, 0.72);
+  opacity: 1;
+}
+html[data-theme="prism"] .empty-setup,
+html[data-theme="prism"] .setup-row {
+  border-radius: var(--radius-ui);
+  overflow: hidden;
 }
 
 .shell {
@@ -193,44 +398,55 @@ body::after {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-ui);
-  background: var(--btn-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 1px 0 var(--specular);
-  color: var(--ink-dim);
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, var(--btn-bg) 100%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--specular), 0 2px 8px -3px rgba(0, 0, 0, 0.36);
+  color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), background-color 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out);
+  transition: color 0.16s var(--ease-out), border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+html[data-theme="light"] .icon-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f3 100%);
+  border-color: rgba(15, 29, 22, 0.14);
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px -2px rgba(15, 29, 22, 0.1);
 }
 
 .icon-btn.icon-only {
-  width: 30px;
+  width: 32px;
   padding: 0;
 }
 
 .icon-btn:hover {
   color: var(--ink);
   border-color: var(--rule-strong);
-  background: var(--emerald-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 16px -8px var(--emerald-glow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--emerald) 16%, rgba(255, 255, 255, 0.06)), color-mix(in srgb, var(--emerald) 8%, var(--btn-bg)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 16px -6px var(--emerald-glow);
+  transform: translateY(-1px);
+}
+
+.icon-btn:active {
+  transform: scale(0.96) translateY(0);
 }
 
 .btn-swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 9px var(--emerald-glow);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 0 10px var(--emerald-glow);
 }
 
 /* Asymmetric Frosted Glass-Terminal Workspace */
@@ -238,7 +454,7 @@ body::after {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 392px;
+  grid-template-columns: minmax(0, 1fr) 356px;
   gap: 14px;
 }
 
@@ -291,6 +507,72 @@ body::after {
   padding: 11px 16px;
   background: var(--glass-head);
   border-bottom: 1px solid var(--rule);
+}
+
+/* Light theme: fill top panel header bar of each card with the chosen asset color */
+html[data-theme="light"] .panel-head {
+  background: var(--emerald);
+  border-bottom-color: color-mix(in srgb, var(--emerald) 78%, rgba(0, 0, 0, 0.16));
+}
+
+html[data-theme="light"] .panel-head h2,
+html[data-theme="light"] .panel-head .month-heading,
+html[data-theme="light"] .panel-head .date-readout {
+  color: var(--on-emerald);
+}
+
+html[data-theme="light"] .panel-head .pager {
+  background: color-mix(in srgb, var(--on-emerald) 10%, transparent);
+  border-color: color-mix(in srgb, var(--on-emerald) 20%, transparent);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .panel-head .pager .ctrl-btn {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--on-emerald);
+}
+
+html[data-theme="light"] .panel-head .pager .ctrl-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-emerald) 14%, transparent);
+  color: var(--on-emerald);
+}
+
+html[data-theme="light"] .panel-head .pager .today-btn::before {
+  background: color-mix(in srgb, var(--on-emerald) 22%, transparent);
+}
+
+html[data-theme="light"] .panel-head .toolbar .ctrl-btn {
+  background: color-mix(in srgb, var(--on-emerald) 8%, rgba(255, 255, 255, 0.22));
+  border-color: color-mix(in srgb, var(--on-emerald) 24%, transparent);
+  box-shadow: none;
+  color: var(--on-emerald);
+}
+
+html[data-theme="light"] .panel-head .toolbar .ctrl-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-emerald) 16%, rgba(255, 255, 255, 0.26));
+  border-color: color-mix(in srgb, var(--on-emerald) 38%, transparent);
+  color: var(--on-emerald);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .panel-head .toolbar .primary-btn {
+  background: var(--on-emerald);
+  border-color: var(--on-emerald);
+  color: var(--emerald);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .panel-head .toolbar .primary-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: none;
+}
+
+html[data-theme="light"] .panel-head .head-progress span {
+  background: var(--on-emerald);
+  box-shadow: none;
+  opacity: 0.72;
 }
 
 /* Subtle live progress hairline along the bottom edge of Daily Quests header */
@@ -356,32 +638,45 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Cohesive Segmented Control Pager Rails */
+/* Cohesive Segmented Glass Pager Rails */
 .pager {
   display: inline-flex;
   align-items: center;
-  gap: 0;
+  gap: 2px;
+  padding: 2px;
   background: var(--glass-well);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-ui);
-  box-shadow: inset 0 1px 2px var(--well-inset);
-  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 1px 3px var(--well-inset);
 }
 
 .pager .ctrl-btn {
+  height: 26px;
   border: 0;
-  border-radius: 0;
+  border-radius: 7px;
   background: transparent;
   box-shadow: none;
 }
 
-.pager .sq-btn:first-child { border-right: 1px solid var(--cell-line); }
-.pager .sq-btn:not(:first-child) { border-left: 1px solid var(--cell-line); }
-.pager .today-btn { border-left: 1px solid var(--rule); }
+.pager .today-btn {
+  margin-left: 2px;
+  padding: 0 9px;
+  position: relative;
+}
+
+.pager .today-btn::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--rule);
+}
 
 .pager .month-heading,
 .pager .date-readout {
-  padding: 0 10px;
+  padding: 0 9px;
 }
 
 .toolbar {
@@ -512,76 +807,109 @@ form { display: flex; gap: 6px; }
   color: var(--ink);
 }
 
-/* Precision Machined Buttons */
+/* Tactile Luminous Glass Buttons */
 .primary-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 13px;
-  border: 1px solid color-mix(in srgb, var(--emerald) 82%, #ffffff);
-  border-radius: var(--radius-ui);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--emerald) 92%, #ffffff) 0%, var(--emerald) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 14px -6px var(--emerald-glow);
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--emerald) 74%, rgba(255, 255, 255, 0.55));
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse 100% 70% at 50% 0%, rgba(255, 255, 255, 0.34), transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, var(--emerald) 94%, #ffffff) 0%, var(--emerald) 55%, color-mix(in srgb, var(--emerald) 80%, #000000) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -1px 0 rgba(0, 0, 0, 0.16), 0 3px 14px -5px var(--emerald-glow);
   color: var(--on-emerald);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: filter 0.14s var(--ease-out), box-shadow 0.16s var(--ease-out), transform 0.1s var(--ease-out);
+  transition: filter 0.16s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.14s var(--ease-out);
 }
 
 .primary-btn:hover {
-  filter: brightness(1.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 22px -2px var(--emerald-glow);
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.58), 0 6px 22px -3px var(--emerald-glow);
+  transform: translateY(-1px);
 }
 
-.primary-btn:active { transform: translateY(1px); }
+.primary-btn:active {
+  transform: scale(0.96) translateY(0);
+  filter: brightness(0.98);
+}
 
 .ctrl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-ui);
-  background: var(--ctrl-bg);
-  box-shadow: inset 0 1px 0 var(--specular);
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, var(--ctrl-bg) 100%);
+  box-shadow: inset 0 1px 0 var(--specular), 0 2px 6px -3px rgba(0, 0, 0, 0.3);
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.14s var(--ease-out), border-color 0.14s var(--ease-out), background-color 0.14s var(--ease-out);
+  transition: color 0.16s var(--ease-out), border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.2s var(--ease-out), transform 0.14s var(--ease-out);
+}
+
+html[data-theme="light"] .ctrl-btn {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f3 100%);
+  border-color: rgba(15, 29, 22, 0.14);
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 4px -1px rgba(15, 29, 22, 0.1);
 }
 
 .ctrl-btn:hover:not(:disabled) {
   color: var(--emerald);
   border-color: var(--rule-strong);
-  background: var(--emerald-soft);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--emerald) 16%, rgba(255, 255, 255, 0.04)), color-mix(in srgb, var(--emerald) 8%, transparent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 14px -5px var(--emerald-glow);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn:active:not(:disabled) {
+  transform: scale(0.96) translateY(0);
 }
 
 .ctrl-btn:disabled {
-  opacity: 0.28;
+  opacity: 0.3;
   cursor: not-allowed;
 }
 
-.sq-btn { width: 26px; height: 26px; padding: 0; font-size: 11px; }
-.mini-btn { width: 22px; height: 22px; padding: 0; font-size: 10px; }
-.today-btn { height: 26px; padding: 0 8px; font-size: 8.5px; }
+.pager .ctrl-btn {
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pager .ctrl-btn:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--emerald) 14%, transparent);
+}
+
+.sq-btn { width: 28px; height: 28px; padding: 0; font-size: 11px; }
+.mini-btn { width: 24px; height: 24px; padding: 0; font-size: 10px; border-radius: 6px; }
+.today-btn { height: 28px; padding: 0 9px; font-size: 8.5px; }
 
 .danger-outline:hover:not(:disabled),
 .danger-outline:focus-visible {
   color: var(--danger);
-  border-color: var(--danger);
-  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 72%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 20%, transparent), var(--danger-bg));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 14px -5px color-mix(in srgb, var(--danger) 50%, transparent);
 }
 
 /* Responsive Shell */
@@ -606,32 +934,27 @@ form { display: flex; gap: 6px; }
 }
 
 .num-up {
-  animation: termStatUp 0.56s var(--ease-out);
+  will-change: transform;
+  animation: termStatUp 0.58s var(--ease-out);
 }
 
 .num-down {
-  animation: termStatDown 0.56s var(--ease-out);
+  will-change: transform;
+  animation: termStatDown 0.58s var(--ease-out);
 }
 
 @keyframes termStatUp {
-  0%   { color: var(--emerald); transform: translateY(3px) scale(1.06); text-shadow: 0 0 18px var(--emerald-glow); filter: brightness(1.25); }
-  55%  { color: var(--emerald); transform: translateY(-1px) scale(1.02); text-shadow: 0 0 10px var(--emerald-glow); }
-  100% { transform: translateY(0) scale(1); text-shadow: none; filter: brightness(1); }
+  0%   { color: var(--emerald); transform: translateY(4px) scale(1.08); text-shadow: 0 0 22px var(--emerald-glow); filter: brightness(1.22); }
+  55%  { color: var(--emerald); transform: translateY(-1px) scale(1.02); text-shadow: 0 0 14px var(--emerald-glow); }
+  100% { transform: translateY(0) scale(1); filter: brightness(1); }
 }
 
 @keyframes termStatDown {
-  0%   { color: var(--danger); transform: translateY(-3px) scale(1.04); text-shadow: 0 0 14px rgba(255, 98, 105, 0.5); }
-  55%  { color: var(--danger); transform: translateY(1px) scale(0.99); text-shadow: 0 0 7px rgba(255, 98, 105, 0.28); }
-  100% { transform: translateY(0) scale(1); text-shadow: none; }
+  0%   { color: var(--danger); transform: translateY(-3px) scale(1.05); text-shadow: 0 0 16px rgba(255, 98, 105, 0.52); }
+  55%  { color: var(--danger); transform: translateY(1px) scale(0.99); text-shadow: 0 0 8px rgba(255, 98, 105, 0.28); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .term-cursor { animation: none; }
-  .head-progress span { transition: none; }
-  .num-up, .num-down,
-  .check.celebrate, .check.uncheck-glow,
-  .measure-cell.celebrate, .measure-cell.uncheck-glow,
-  .focus-box.celebrate, .focus-box.uncheck-glow,
-  .focus-item.uncheck-glow,
-  .bar.bar-down, .metric-fill.bar-down { animation: none; }
 }

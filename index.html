@@ -14,16 +14,13 @@
   <link rel="stylesheet" href="src/styles/routines.css" />
   <link rel="stylesheet" href="src/styles/focus-list.css" />
   <link rel="stylesheet" href="src/styles/overlays.css" />
+  <link rel="stylesheet" href="src/styles/custom-styles.css" />
 </head>
 <body>
   <div class="shell">
     <header class="masthead">
       <div class="masthead-left">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div class="brand-stack">
-          <h1 class="wordmark">AceIt</h1>
-          <span class="brand-tagline">Tracker Terminal<span class="term-cursor" aria-hidden="true">_</span></span>
-        </div>
+        <h1 class="wordmark">AceIt</h1>
       </div>
       <div class="masthead-right">
         <button type="button" class="icon-btn" id="colorBtn" title="Style & display" aria-label="Style and display" aria-haspopup="dialog">
@@ -67,6 +64,7 @@
           <div class="matrix-wrap" id="matrixWrap">
             <table id="routineNames" aria-hidden="true"></table>
             <div class="scroll"><table id="matrixTable"></table></div>
+            <table id="routineProgress" aria-label="Habit progress so far"></table>
           </div>
           <div id="matrixEmpty" class="empty-setup" hidden>
             <div class="setup-row">
@@ -186,19 +184,19 @@
         <h3>Sections</h3>
         <ul>
           <li><strong>Protocols</strong>: one row per routine, one cell per day. Toggling a cell fills it with the routine's asset color. Drag rows by their label (or use the arrows inside <em>Modify</em>) to reorder habits.</li>
-          <li><strong>New, Modify &amp; Remove</strong>: set a routine label (up to 30 chars), active weekdays, custom <strong>asset color</strong> (or leave on Auto), and <strong>type</strong>: <em>Simple</em> (check off done/not done) or <em>Measure</em> (log a numeric value with a unit and optional daily goal).</li>
+          <li><strong>New, Modify &amp; Remove</strong>: set a routine label (up to 30 chars), active weekdays, custom <strong>asset color</strong> (or Auto), and <strong>type</strong>: <em>Simple</em> (checkbox), <em>Count</em> (click to +1, Shift/right-click to &minus;1), or <em>Measure</em> (log a numeric value with a unit and optional daily goal).</li>
           <li><strong>Tracking Date</strong>: set an overall start date. Earlier cells stay dimmed and all three metrics count forward from that day.</li>
           <li><strong>Daily Quests</strong>: past dates open read-only (click <em>Edit</em> to modify); future dates let you click <em>Plan Future Quest</em> to schedule ahead. Prefix with <code>!</code> for high or <code>~</code> for low priority, and carry unfinished items forward with one click.</li>
           <li><strong>Streaks</strong>: compact active-day streak tags appear beside each routine's cadence code (hover to see your best streak).</li>
-          <li><strong>Style &amp; Theme</strong>: switch between <em>Dark (Default)</em> and <em>Light</em> themes, pick an asset color, and save up to <strong>8 custom colors</strong> (use <em>Save</em> to store the current picker color or <code>&times;</code> to delete one).</li>
+          <li><strong>Style &amp; Customization</strong>: open <em>Style</em> to switch themes (<em>Dark</em>, <em>Light</em>, <em>Ace</em>), choose an asset color (save up to <strong>8 custom colors</strong>), customize <strong>checkbox</strong>, <strong>bar</strong>, and <strong>button</strong> styles, and toggle animations or scanlines.</li>
           <li><strong>Data Backup</strong>: export/import full JSON backups or download routine history as CSV. Everything stays in your browser and syncs across tabs.</li>
         </ul>
         <h3>Display Options</h3>
         <dl>
           <dt>CRT Scanlines</dt>
           <dd>Adds a subtle horizontal phosphor scanline texture across the terminal background for a classic CRT monitor look. Toggle it off inside <em>Style</em> for a crisp, flat background.</dd>
-          <dt>Blinking Cursor</dt>
-          <dd>Shows the animated terminal underscore (<code>_</code>) pulsing after the <em>Tracker Terminal</em> tagline in the header. Toggle it off inside <em>Style</em> if you prefer a calm, static header.</dd>
+          <dt>Animations</dt>
+          <dd>Controls transitions, glow bursts, rolling stat numbers, and subtle effects. Turn it off inside <em>Style</em> for instant, distraction-free updates.</dd>
         </dl>
         <h3>Keyboard Shortcuts</h3>
         <dl>
@@ -242,18 +240,19 @@
       </label>
       <div id="editTypeWrap" class="dialog-field">
         <span>Type</span>
-        <div class="seg-toggle" role="radiogroup" aria-label="Habit type">
+        <div class="seg-toggle seg-3" role="radiogroup" aria-label="Habit type">
           <label class="seg-opt"><input type="radio" name="editType" value="simple" checked /><span>Simple</span></label>
+          <label class="seg-opt"><input type="radio" name="editType" value="count" /><span>Count</span></label>
           <label class="seg-opt"><input type="radio" name="editType" value="measure" /><span>Measure</span></label>
         </div>
       </div>
       <div id="editMeasureWrap" class="measure-fields" hidden>
-        <label class="dialog-field" for="editUnit">
+        <label id="editUnitField" class="dialog-field" for="editUnit">
           Unit
           <input id="editUnit" maxlength="10" autocomplete="off" placeholder="e.g. L, min, km" />
         </label>
         <label class="dialog-field" for="editGoal">
-          Daily Goal (opt.)
+          <span id="editGoalLabel">Daily Goal (opt.)</span>
           <input id="editGoal" type="number" min="0.01" step="any" placeholder="e.g. 2" />
         </label>
       </div>
@@ -291,18 +290,19 @@
       </label>
       <div class="dialog-field">
         <span>Type</span>
-        <div class="seg-toggle" role="radiogroup" aria-label="Habit type">
+        <div class="seg-toggle seg-3" role="radiogroup" aria-label="Habit type">
           <label class="seg-opt"><input type="radio" name="newType" value="simple" checked /><span>Simple</span></label>
+          <label class="seg-opt"><input type="radio" name="newType" value="count" /><span>Count</span></label>
           <label class="seg-opt"><input type="radio" name="newType" value="measure" /><span>Measure</span></label>
         </div>
       </div>
       <div id="newMeasureWrap" class="measure-fields" hidden>
-        <label class="dialog-field" for="newUnit">
+        <label id="newUnitField" class="dialog-field" for="newUnit">
           Unit
           <input id="newUnit" maxlength="10" autocomplete="off" placeholder="e.g. L, min, km" />
         </label>
         <label class="dialog-field" for="newGoal">
-          Daily Goal (opt.)
+          <span id="newGoalLabel">Daily Goal (opt.)</span>
           <input id="newGoal" type="number" min="0.01" step="any" placeholder="e.g. 2" />
         </label>
       </div>
@@ -370,9 +370,10 @@
       <h2 id="accentTitle">Style</h2>
       <div class="pref-section pref-top">
         <span class="pref-heading">Theme</span>
-        <div class="theme-toggle" role="group" aria-label="Theme">
-          <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="true">Dark (Default)</button>
+        <div class="theme-toggle theme-3" role="group" aria-label="Theme">
+          <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="true">Dark</button>
           <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" class="theme-opt" data-theme-choice="prism" aria-pressed="false">Ace</button>
         </div>
       </div>
       <div class="pref-section">
@@ -393,18 +394,63 @@
         </div>
       </div>
       <div class="pref-section">
-        <span class="pref-heading">Display</span>
-        <label class="pref-toggle" for="prefScanlines">
-          <span>CRT Scanlines</span>
-          <input type="checkbox" id="prefScanlines" checked />
-        </label>
-        <label class="pref-toggle" for="prefCursor">
-          <span>Blinking Cursor</span>
-          <input type="checkbox" id="prefCursor" checked />
-        </label>
+        <span class="pref-heading">Checkbox Style</span>
+        <div class="style-sub-row">
+          <div class="style-sub">
+            <span class="style-sub-label">Ticked</span>
+            <div class="style-toggle cols-2" role="group" aria-label="Ticked checkbox style">
+              <button type="button" class="style-opt is-active" data-style-group="checkboxTicked" data-style-val="outline" aria-pressed="true">Outline</button>
+              <button type="button" class="style-opt" data-style-group="checkboxTicked" data-style-val="filled" aria-pressed="false">Filled</button>
+            </div>
+          </div>
+          <div class="style-sub">
+            <span class="style-sub-label">Missed</span>
+            <div class="style-toggle cols-2" role="group" aria-label="Missed checkbox style">
+              <button type="button" class="style-opt is-active" data-style-group="checkboxMissed" data-style-val="outline" aria-pressed="true">Outline</button>
+              <button type="button" class="style-opt" data-style-group="checkboxMissed" data-style-val="filled" aria-pressed="false">Filled</button>
+            </div>
+          </div>
+        </div>
+        <div class="style-sub">
+          <span class="style-sub-label">Mark</span>
+          <div class="style-toggle cols-2" role="group" aria-label="Checkbox mark">
+            <button type="button" class="style-opt is-active" data-style-group="checkboxMark" data-style-val="on" aria-pressed="true">Tick &amp; Cross</button>
+            <button type="button" class="style-opt" data-style-group="checkboxMark" data-style-val="off" aria-pressed="false">No Mark</button>
+          </div>
+        </div>
+      </div>
+      <div class="pref-section">
+        <span class="pref-heading">Bar Style</span>
+        <div class="style-toggle" role="group" aria-label="Bar style">
+          <button type="button" class="style-opt is-active" data-style-group="barStyle" data-style-val="glow" aria-pressed="true">Glow</button>
+          <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="filled" aria-pressed="false">Filled</button>
+          <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="stripe" aria-pressed="false">Stripe</button>
+          <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="segment" aria-pressed="false">Segment</button>
+        </div>
+      </div>
+      <div class="pref-section">
+        <span class="pref-heading">Button Style</span>
+        <div class="style-toggle cols-3" role="group" aria-label="Button style">
+          <button type="button" class="style-opt is-active" data-style-group="buttonStyle" data-style-val="glass" aria-pressed="true">Glass</button>
+          <button type="button" class="style-opt" data-style-group="buttonStyle" data-style-val="flat" aria-pressed="false">Flat</button>
+          <button type="button" class="style-opt" data-style-group="buttonStyle" data-style-val="sharp" aria-pressed="false">Sharp</button>
+        </div>
+      </div>
+      <div class="pref-section">
+        <span class="pref-heading">Effects &amp; Display</span>
+        <div class="pref-grid-2">
+          <label class="pref-toggle" for="prefAnimations">
+            <span>Animations</span>
+            <input type="checkbox" id="prefAnimations" checked />
+          </label>
+          <label class="pref-toggle" for="prefScanlines">
+            <span>CRT Scanlines</span>
+            <input type="checkbox" id="prefScanlines" checked />
+          </label>
+        </div>
       </div>
       <div class="dialog-actions">
-        <button type="button" class="ctrl-btn" id="accentReset">Reset Lime</button>
+        <button type="button" class="ctrl-btn" id="accentReset">Reset All</button>
         <button type="button" class="primary-btn" id="accentClose">Done</button>
       </div>
     </div>
