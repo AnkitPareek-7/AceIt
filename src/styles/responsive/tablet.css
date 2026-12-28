@@ -1,0 +1,9 @@
+/* Tablet: one column, charts side by side, roomier controls */
+.board .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.queue-scroll { max-height: 420px; }
+
+@media (pointer: coarse) {
+  .masthead-right .icon-btn { min-width: 40px; height: 40px; }
+  .board .ctrl-btn, .board .primary-btn, .board .pager .ctrl-btn { min-height: 40px; }
+  .board .matrix-wrap { --row-h: 40px; }
+}
