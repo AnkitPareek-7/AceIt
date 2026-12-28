@@ -17,46 +17,53 @@
 .matrix-panel .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 4px; }
 .board .toolbar > button { min-width: 0; height: 34px; padding: 0 2px; font-size: 9px; letter-spacing: 0; white-space: nowrap; justify-content: center; }
 
-/* Grid: name | previous day | today | progress */
-.matrix-panel .matrix-stage, .board .matrix-wrap { flex: none; min-height: 0; max-height: none; }
-.board .matrix-wrap { --names-w: 104px; --prog-w: 50px; --row-h: 60px; }
-#routineNames .name { overflow: hidden; }
-#routineNames .name-row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding-left: 8px; }
-#routineNames .drag-grip { display: none; }
-#routineNames .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-align: left; }
-#routineNames .name-meta { margin: 0; }
-.board .matrix-wrap .scroll { container-type: inline-size; scroll-snap-type: x mandatory; }
-#matrixTable { width: max-content; min-width: 100%; }
-#matrixTable .r-day th { scroll-snap-align: end; }
-#matrixTable .r-day th, #matrixTable td { width: 50cqw; min-width: 50cqw; }
-#matrixTable .r-day .dn, #matrixTable .r-day .dw { display: block; }
-#matrixTable td > * { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 auto; }
-#matrixTable td > .check { display: block; }
+/* Habits: one card each, with a big Today button and a seven-day strip */
+.matrix-panel .matrix-stage { flex: none; min-height: 0; max-height: none; }
+.matrix-panel .matrix-wrap, .matrix-panel .scroll-hint { display: none; }
+.habit-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.habit-view[hidden] { display: none; }
+.habit-view button { font-family: var(--font-mono); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.habit-view button:disabled { opacity: 0.3; cursor: default; }
 
-/* Big white boxes */
-html #matrixTable td > .check:not(:checked):not(:disabled),
-html #matrixTable td > .measure-cell:not(.is-filled):not(:disabled) { border: 2.5px solid #fff; border-radius: 12px; background-color: rgba(255, 255, 255, 0.10); }
-html #matrixTable td > .check:not(:checked):not(:disabled)::after,
-html #matrixTable td > .measure-cell.is-missed:not(.is-partial):not(.is-filled)::after { display: none; }
-html #matrixTable td > .check:checked, html #matrixTable td > .measure-cell.is-filled { border-width: 2.5px; border-radius: 12px; }
-#matrixTable .check:checked::after { scale: 2; }
-#matrixTable .measure-cell { font-size: 16px; }
-html[data-theme="light"] #matrixTable td > .check:not(:checked):not(:disabled),
-html[data-theme="light"] #matrixTable td > .measure-cell:not(.is-filled):not(:disabled) { border-color: var(--ink); background-color: #fff; }
+.week-nav { grid-column: 1 / -1; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; text-align: center;
+  font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--ink-soft); }
+.week-nav button { height: 32px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); }
+
+.habit-card { min-width: 0; padding: 12px 10px 10px; border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: 12px; background: var(--well); }
+.habit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.habit-text { flex: 1; min-width: 0; }
+.habit-text h3 { margin: 0; font-size: 14px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.habit-text p { margin: 3px 0 0; font: 500 10px var(--font-mono); color: var(--ink-muted); }
+
+.today-btn-big { flex: none; min-width: 84px; height: 48px; padding: 0 12px; border: 1.5px solid var(--c); border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--ink); font-size: 13px; font-weight: 700; white-space: pre; }
+.today-btn-big.is-done { background: var(--c); color: #06120b; }
+
+.day-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 46px; padding: 0;
+  border: 1px solid var(--rule); border-radius: 9px; background: transparent; color: var(--ink); }
+.day-chip small { font-size: 9px; opacity: 0.6; }
+.day-chip b { font-size: 12px; font-weight: 600; }
+.day-chip.is-missed { border-style: dashed; color: var(--ink-muted); }
+.day-chip.is-partial { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.day-chip.is-done { border-color: var(--c); background: var(--c); color: #06120b; }
+.day-chip.is-today { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* Stats: one card at a time, with its own switch (week arrows stay inside the Week card) */
 .stat-switch { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 4px; margin-bottom: 8px; }
 .stat-switch button { height: 32px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
   font: 700 10px var(--font-mono); text-transform: uppercase; }
 .stat-switch button[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); }
+/* All three share one grid cell, so the box is always as tall as the tallest card */
+.board .metrics-grid { grid-template-columns: minmax(0, 1fr); }
+.board .metrics-grid > .metric-card { grid-area: 1 / 1; }
 .metrics-grid[data-card="0"] .metric-card:not(:nth-child(1)),
 .metrics-grid[data-card="1"] .metric-card:not(:nth-child(2)),
-.metrics-grid[data-card="2"] .metric-card:not(:nth-child(3)) { display: none; }
+.metrics-grid[data-card="2"] .metric-card:not(:nth-child(3)) { visibility: hidden; }
 
-/* Sideways there is room for a whole week */
+/* Sideways: two habit cards per row */
 @media (orientation: landscape) {
-  .board .matrix-wrap { --names-w: 150px; }
-  #matrixTable .r-day th, #matrixTable td { width: calc(100cqw / 7); min-width: calc(100cqw / 7); }
+  .habit-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 340px) {
