@@ -3,7 +3,7 @@ import {
   $, ACCENT_KEY, ACCENT_PRESETS, DEFAULT_ACCENT, HEX_RE, MAX_SAVED_COLORS, SAVED_COLORS_KEY, esc
 } from './config.js';
 import { lsGet, lsSet, readJSON } from './storage.js';
-import { getTheme, isLightTheme, resetPrefs } from './prefs.js';
+import { getTheme, resetPrefs } from './prefs.js';
 
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -154,57 +154,46 @@ function renderSwatches() {
 
 function applyAccent(hex) {
   const theme = getTheme();
-  const light = isLightTheme();
   const prism = theme === 'prism';
   const [rawR, rawG, rawB] = hexToRgb(hex);
   const [h, s, l] = rgbToHsl(rawR, rawG, rawB);
 
-  // In light theme, deepen ultra-bright colors; in prism, keep hue crisp against dark obsidian glass
+  // In prism, keep hue crisp against dark obsidian glass
   let [r, g, b] = [rawR, rawG, rawB];
-  if (light && l > 44) {
-    [r, g, b] = hslToRgb(h, Math.min(96, Math.max(58, s)), Math.min(40, Math.max(32, l - 22)));
-  } else if (prism) {
+  if (prism) {
     [r, g, b] = hslToRgb(h, Math.min(92, Math.max(54, s)), Math.min(62, Math.max(48, l)));
   }
   const effectiveHex = rgbToHex(r, g, b);
 
   const root = document.documentElement.style;
-  const c2 = light
-    ? hsl(h + 24, Math.min(95, s + 4), Math.min(44, Math.max(34, l - 16)))
-    : prism
-      ? hsl(h + 34, Math.min(94, Math.max(58, s + 4)), Math.min(62, Math.max(48, l + 2)))
-      : hsl(h + 24, Math.min(100, s + 4), Math.min(68, l + 4));
-  const c3 = light
-    ? hsl(h - 24, Math.min(92, s), Math.min(42, Math.max(32, l - 18)))
-    : prism
-      ? hsl(h - 30, Math.min(90, Math.max(52, s)), Math.min(58, Math.max(44, l - 4)))
-      : hsl(h - 24, s, Math.max(46, l - 4));
-  const c4 = light
-    ? hsl(h + 44, Math.max(48, s - 6), Math.min(46, Math.max(35, l - 14)))
-    : prism
-      ? hsl(h + 68, Math.min(86, Math.max(52, s)), Math.min(60, Math.max(46, l - 2)))
-      : hsl(h + 44, Math.max(48, s - 6), Math.min(72, l + 6));
-  const c5 = light
-    ? hsl(h - 44, Math.max(48, s - 6), Math.min(44, Math.max(34, l - 16)))
-    : prism
-      ? hsl(h - 62, Math.min(84, Math.max(50, s)), Math.min(58, Math.max(44, l - 4)))
-      : hsl(h - 44, Math.max(48, s - 6), Math.min(68, l + 2));
+  const c2 = prism
+    ? hsl(h + 34, Math.min(94, Math.max(58, s + 4)), Math.min(62, Math.max(48, l + 2)))
+    : hsl(h + 24, Math.min(100, s + 4), Math.min(68, l + 4));
+  const c3 = prism
+    ? hsl(h - 30, Math.min(90, Math.max(52, s)), Math.min(58, Math.max(44, l - 4)))
+    : hsl(h - 24, s, Math.max(46, l - 4));
+  const c4 = prism
+    ? hsl(h + 68, Math.min(86, Math.max(52, s)), Math.min(60, Math.max(46, l - 2)))
+    : hsl(h + 44, Math.max(48, s - 6), Math.min(72, l + 6));
+  const c5 = prism
+    ? hsl(h - 62, Math.min(84, Math.max(50, s)), Math.min(58, Math.max(44, l - 4)))
+    : hsl(h - 44, Math.max(48, s - 6), Math.min(68, l + 2));
 
   root.setProperty('--emerald', effectiveHex);
-  root.setProperty('--emerald-soft', `rgba(${r}, ${g}, ${b}, ${prism ? 0.08 : light ? 0.11 : 0.085})`);
-  root.setProperty('--emerald-glow', `rgba(${r}, ${g}, ${b}, ${prism ? 0.16 : light ? 0.28 : 0.24})`);
-  root.setProperty('--emerald-dim', `rgba(${r}, ${g}, ${b}, ${prism ? 0.38 : light ? 0.56 : 0.44})`);
-  root.setProperty('--glow-title', `rgba(${r}, ${g}, ${b}, ${prism ? 0.08 : light ? 0.14 : 0.11})`);
-  root.setProperty('--glow-ambient', `rgba(${r}, ${g}, ${b}, ${prism ? 0.05 : light ? 0.08 : 0.06})`);
-  root.setProperty('--glow-secondary', `color-mix(in srgb, ${c4} ${prism ? '6%' : light ? '8%' : '6%'}, transparent)`);
-  root.setProperty('--glow-tertiary', light ? `color-mix(in srgb, ${c5} 7%, transparent)` : 'transparent');
+  root.setProperty('--emerald-soft', `rgba(${r}, ${g}, ${b}, ${prism ? 0.08 : 0.085})`);
+  root.setProperty('--emerald-glow', `rgba(${r}, ${g}, ${b}, ${prism ? 0.16 : 0.24})`);
+  root.setProperty('--emerald-dim', `rgba(${r}, ${g}, ${b}, ${prism ? 0.38 : 0.44})`);
+  root.setProperty('--glow-title', `rgba(${r}, ${g}, ${b}, ${prism ? 0.08 : 0.11})`);
+  root.setProperty('--glow-ambient', `rgba(${r}, ${g}, ${b}, ${prism ? 0.05 : 0.06})`);
+  root.setProperty('--glow-secondary', `color-mix(in srgb, ${c4} 6%, transparent)`);
+  root.setProperty('--glow-tertiary', 'transparent');
   root.setProperty('--prism-grad-light', `color-mix(in srgb, ${effectiveHex} 16%, #f4f6fa)`);
   root.setProperty('--prism-grad-a', 'rgba(255, 255, 255, 0.36)');
   root.setProperty('--prism-grad-b', `color-mix(in srgb, ${c4} 32%, transparent)`);
   root.setProperty('--prism-grad-c', `color-mix(in srgb, ${c5} 21%, transparent)`);
   root.setProperty('--prism-grad-deep', '#000000');
   root.setProperty('--prism-grad-shift', '#000000');
-  root.setProperty('--rule-strong', prism ? 'rgba(255, 255, 255, 0.22)' : `rgba(${r}, ${g}, ${b}, ${light ? 0.34 : 0.20})`);
+  root.setProperty('--rule-strong', prism ? 'rgba(255, 255, 255, 0.22)' : `rgba(${r}, ${g}, ${b}, 0.20)`);
   root.setProperty('--on-emerald', contrastInk(r, g, b));
 
   // Cohesive 5-tone palette derived from the chosen asset color

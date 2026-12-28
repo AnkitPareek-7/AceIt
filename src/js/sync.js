@@ -29,9 +29,17 @@ function setStatus(text, isError = false) {
 function render() {
   $('authForm').hidden = !!user;
   $('accountPanel').hidden = !user;
+  if (user) {
+    const codeForm = $('codeForm');
+    if (codeForm) codeForm.hidden = true;
+    const footer = $('accountFooter');
+    if (footer) footer.hidden = false;
+  }
   $('accountEmail').textContent = user?.email ?? '';
   $('accountLabel').textContent = user ? 'Synced' : 'Sign in';
-  $('accountClose').textContent = user ? 'Close' : 'Use without account';
+  $('accountClose').textContent = user ? 'Close' : 'Proceed without account';
+  const localNote = $('localSaveNote');
+  if (localNote) localNote.hidden = !!user;
   $('dataBtn').style.display = user ? 'none' : ''; // export/import only when signed out
 }
 

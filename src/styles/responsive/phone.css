@@ -1,69 +1,715 @@
-/* Phone, portrait and landscape */
-.shell { height: auto; min-height: 100dvh; overflow: visible; padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
-.board { grid-template-columns: minmax(0, 1fr); }
-.queue-scroll { max-height: none; }
-.board input { font-size: 16px; } /* stops iPhone zooming on focus */
+/* Phone, portrait and landscape — fixed top header + bottom Habits/Quests bar with internal card scrolling */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 
-/* Compact buttons */
-.masthead-right .icon-btn { width: auto; min-width: 34px; height: 34px; }
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+
+/* Fixed top header with horizontal divider line (slender on mobile) */
+.masthead {
+  flex: none;
+  position: relative;
+  z-index: 25;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--glass-head);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+html .wordmark {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+/* Replace desktop top buttons with Info icon + three-line Options menu on mobile */
+.masthead-right {
+  display: none;
+}
+
+.mobile-actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html .mobile-actions > .icon-btn,
+html[data-btn-style] .mobile-actions > .icon-btn {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 196px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--rule-hover);
+  border-radius: 12px;
+  background: var(--glass-dialog);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow: var(--shadow-modal);
+}
+
+.mobile-menu[hidden] {
+  display: none !important;
+}
+
+.mobile-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.mobile-menu-item[hidden] {
+  display: none !important;
+}
+
+.mobile-menu-item:hover,
+.mobile-menu-item:active {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--emerald);
+}
+
+.mobile-menu-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Middle card viewport between the two horizontal lines */
+.board {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 0;
+}
+
+.board[data-tab="habits"] .queue-panel { display: none; }
+.board[data-tab="quests"] .matrix-panel { display: none; }
+
+.board > .panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.board input { font-size: 16px; } /* stops iPhone zooming on focus */
 .board .ctrl-btn, .board .primary-btn { min-height: 34px; }
 
-/* Date bar: fixed columns, so the arrows, date and Today can't overlap */
-.board .panel-head .pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px auto; width: 100%; align-items: center; }
+/* Tighter horizontal margins inside mobile cards */
+.matrix-panel > .timeline-note,
+.matrix-panel > .matrix-stage,
+.matrix-panel > .metrics-strip,
+.queue-panel > .focus-mode-bar,
+.queue-panel > .focus-carry-bar,
+.queue-panel > .entry-form,
+.queue-panel > .queue-scroll,
+.queue-panel > .summary-block {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.matrix-panel > .metrics-strip {
+  margin-top: 6px;
+  margin-bottom: 8px;
+  padding-top: 8px;
+}
+
+.queue-panel > .summary-block {
+  margin-top: 8px;
+  margin-bottom: 10px;
+  padding-top: 10px;
+}
+
+/* Internal scrolling inside the Habits card */
+.matrix-panel .matrix-stage {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 2px;
+  padding-bottom: 4px;
+}
+
+/* Internal scrolling inside the Quests card */
+.queue-panel .queue-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Fixed bottom shuffle panel (Habits | Quests) with horizontal line above it (slender on mobile) */
+.mobile-tabs {
+  flex: none;
+  position: relative;
+  z-index: 25;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px 12px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--glass-head);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+}
+
+.mobile-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mobile-tab-btn.is-active {
+  color: var(--emerald);
+  border-color: color-mix(in srgb, var(--emerald) 55%, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--emerald) 12%, rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Keep Undo toast above the fixed bottom panel */
+.toast {
+  bottom: calc(52px + env(safe-area-inset-bottom));
+}
+
+/* Hide top month pager on Protocols (merged into the week/month/Today bar below the line) */
+.matrix-panel .panel-head .pager { display: none; }
+
+/* Daily Quests date bar: fixed columns so arrows, date and Today can't overlap */
+.queue-panel .panel-head .pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px auto; width: 100%; align-items: center; }
 .board .pager .month-heading, .board .pager .date-readout { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
 .board .pager .sq-btn { width: 36px; min-width: 0; padding: 0; }
 
-/* Four routine buttons on one row */
-.matrix-panel .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 4px; }
+/* Four routine buttons on one full-width row above the divider line */
+.matrix-panel .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 4px; width: 100%; }
 .board .toolbar > button { min-width: 0; height: 34px; padding: 0 2px; font-size: 9px; letter-spacing: 0; white-space: nowrap; justify-content: center; }
 
-/* Habits: one card each, with a big Today button and a seven-day strip */
-.matrix-panel .matrix-stage { flex: none; min-height: 0; max-height: none; }
+/* Habits: one card each, slender vertically, with combined Month+Week+Today bar below the line */
 .matrix-panel .matrix-wrap, .matrix-panel .scroll-hint { display: none; }
-.habit-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.habit-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .habit-view[hidden] { display: none; }
 .habit-view button { font-family: var(--font-mono); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .habit-view button:disabled { opacity: 0.3; cursor: default; }
 
-.week-nav { grid-column: 1 / -1; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; text-align: center;
-  font: 600 11px var(--font-mono); text-transform: uppercase; color: var(--ink-soft); }
-.week-nav button { height: 32px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); }
+/* Combined Month + Week + Today bar (sticky while scrolling habit cards) */
+.week-nav {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+.week-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+html[data-btn-style] .week-nav .ctrl-btn,
+html[data-theme][data-btn-style] .week-nav .ctrl-btn {
+  min-height: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--ink);
+}
+html[data-btn-style="flat"] .week-nav {
+  border-radius: 6px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.week-nav .sq-btn { width: 34px; min-width: 0; padding: 0; font-size: 12px; }
+.week-nav .today-btn {
+  position: relative;
+  padding: 0 9px;
+  margin-left: 2px;
+  font-size: 8.5px;
+}
+.week-nav .today-btn::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--rule-hover);
+}
+html[data-btn-style] .week-nav .ctrl-btn:hover:not(:disabled),
+html[data-btn-style] .week-nav .ctrl-btn:active:not(:disabled),
+html[data-theme][data-btn-style] .week-nav .ctrl-btn:hover:not(:disabled),
+html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: transparent;
+  box-shadow: none;
+  color: #ffffff;
+  transform: none;
+}
 
-.habit-card { min-width: 0; padding: 12px 10px 10px; border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: 12px; background: var(--well); }
-.habit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+/* Vertically slender habit cards with inline streak icon + percentage beside the name */
+.habit-card { min-width: 0; padding: 6px 9px; border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: 10px; background: var(--well); }
+.habit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
 .habit-text { flex: 1; min-width: 0; }
-.habit-text h3 { margin: 0; font-size: 14px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
-.habit-text p { margin: 3px 0 0; font: 500 10px var(--font-mono); color: var(--ink-muted); }
+.habit-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 7px;
+  min-width: 0;
+}
+.habit-text h3 {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.habit-inline-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 9px/1 var(--font-mono);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.habit-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.habit-streak {
+  color: color-mix(in srgb, var(--c, var(--emerald)) 85%, var(--ink));
+  font-weight: 600;
+}
+.habit-streak.is-zero {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+.habit-streak-icon {
+  flex: none;
+  opacity: 0.92;
+  transform: translateY(-0.5px);
+}
+.habit-streak.is-zero .habit-streak-icon {
+  opacity: 0.5;
+}
+.habit-stat-sep {
+  opacity: 0.55;
+}
 
-.today-btn-big { flex: none; min-width: 84px; height: 48px; padding: 0 12px; border: 1.5px solid var(--c); border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--ink); font-size: 13px; font-weight: 700; white-space: pre; }
-.today-btn-big.is-done { background: var(--c); color: #06120b; }
+/* Mobile checkboxes & mark buttons: subtle smooth asset color gradient (no checkbox customization on mobile) */
+.today-btn-big {
+  flex: none;
+  min-width: 70px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--emerald)) 68%, rgba(255, 255, 255, 0.2));
+  border-radius: 8px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c, var(--emerald)) 16%, transparent), color-mix(in srgb, var(--c, var(--emerald)) 5%, transparent));
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: pre;
+}
+.today-btn-big.is-done {
+  border-color: color-mix(in srgb, var(--c, var(--emerald)) 76%, #ffffff);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c, var(--emerald)) 92%, #ffffff) 0%,
+    var(--c, var(--emerald)) 55%,
+    color-mix(in srgb, var(--c, var(--emerald)) 76%, #000000) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 2px 10px -4px color-mix(in srgb, var(--c, var(--emerald)) 52%, transparent);
+  color: #06120b;
+}
 
+/* Scope day-chip strictly to .habit-view so Active Days chips in Modify / New Routine stay intact */
 .day-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.day-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 46px; padding: 0;
-  border: 1px solid var(--rule); border-radius: 9px; background: transparent; color: var(--ink); }
-.day-chip small { font-size: 9px; opacity: 0.6; }
-.day-chip b { font-size: 12px; font-weight: 600; }
-.day-chip.is-missed { border-style: dashed; color: var(--ink-muted); }
-.day-chip.is-partial { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
-.day-chip.is-done { border-color: var(--c); background: var(--c); color: #06120b; }
-.day-chip.is-today { outline: 2px solid var(--ink); outline-offset: -2px; }
+.habit-view .day-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+}
+.habit-view .day-chip small { font-size: 8px; opacity: 0.6; line-height: 1.05; }
+.habit-view .day-chip b { font-size: 10.5px; font-weight: 600; line-height: 1.1; }
+.habit-view .day-chip.is-missed { border-style: dashed; color: var(--ink-muted); }
+.habit-view .day-chip.is-partial {
+  border-color: color-mix(in srgb, var(--c, var(--emerald)) 68%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c, var(--emerald)) 26%, transparent), color-mix(in srgb, var(--c, var(--emerald)) 10%, transparent));
+}
+.habit-view .day-chip.is-done {
+  border-color: color-mix(in srgb, var(--c, var(--emerald)) 76%, #ffffff);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c, var(--emerald)) 92%, #ffffff) 0%,
+    var(--c, var(--emerald)) 55%,
+    color-mix(in srgb, var(--c, var(--emerald)) 76%, #000000) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 2px 8px -4px color-mix(in srgb, var(--c, var(--emerald)) 50%, transparent);
+  color: #06120b;
+}
+.habit-view .day-chip.is-today { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-/* Stats: one card at a time, with its own switch (week arrows stay inside the Week card) */
-.stat-switch { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 4px; margin-bottom: 8px; }
-.stat-switch button { height: 32px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
-  font: 700 10px var(--font-mono); text-transform: uppercase; }
-.stat-switch button[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); }
-/* All three share one grid cell, so the box is always as tall as the tallest card */
+/* Daily Quests checkbox on mobile: always smooth subtle asset color gradient with visible tick */
+.focus-item.is-done .focus-box {
+  border-width: 1px !important;
+  border-color: color-mix(in srgb, var(--tc, var(--emerald)) 76%, #ffffff) !important;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--tc, var(--emerald)) 92%, #ffffff) 0%,
+    var(--tc, var(--emerald)) 55%,
+    color-mix(in srgb, var(--tc, var(--emerald)) 76%, #000000) 100%
+  ) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 2px 8px -3px color-mix(in srgb, var(--tc, var(--emerald)) 48%, transparent) !important;
+}
+.focus-item.is-done .focus-box::before {
+  opacity: 1 !important;
+  transform: scale(1) !important;
+}
+.focus-item.is-done .focus-box::after {
+  border-right-color: var(--on-emerald) !important;
+  border-bottom-color: var(--on-emerald) !important;
+  opacity: 1 !important;
+}
+
+/* Remove Checkbox Style choice from Style dialog on mobile */
+#accentDialog .pref-section:has([data-style-group="checkboxTicked"]) {
+  display: none;
+}
+
+/* Collapsible animated Stats Report drawer (default collapsed on mobile) */
+.stats-toggle-btn {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--rule-hover);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  color: var(--ink-soft);
+  font: 700 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+.stats-toggle-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--emerald) 55%, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--emerald) 10%, rgba(255, 255, 255, 0.04));
+  color: var(--emerald);
+}
+.stats-toggle-chevron {
+  margin-left: auto;
+  opacity: 0.78;
+  transition: transform 0.28s var(--ease-out);
+}
+.stats-toggle-btn[aria-expanded="true"] .stats-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.stats-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(8px);
+  margin-top: 0;
+  transition:
+    grid-template-rows 0.28s var(--ease-out),
+    opacity 0.22s ease,
+    transform 0.28s var(--ease-out),
+    margin-top 0.28s var(--ease-out);
+}
+.stats-drawer.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  margin-top: 7px;
+}
+.stats-drawer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Stats: one card at a time, with synced Week Index (week arrows removed on mobile) */
+.stat-switch { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 4px; margin-bottom: 5px; }
+.stat-switch button { height: 26px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
+  font: 700 9.5px var(--font-mono); letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; }
+.stat-switch button[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); background: color-mix(in srgb, var(--emerald) 10%, transparent); }
+
+/* All three share one grid cell, slender vertically */
 .board .metrics-grid { grid-template-columns: minmax(0, 1fr); }
-.board .metrics-grid > .metric-card { grid-area: 1 / 1; }
+.board .metrics-grid > .metric-card { grid-area: 1 / 1; padding: 8px 10px; gap: 4px; }
+.board .metric-top { align-items: center; gap: 8px; }
+.board .metric-top h2 { font-size: 10px; }
+.board .metric-avg { font-size: 22px; }
+.board #cyclePrevBtn,
+.board #cycleNextBtn { display: none; }
+.board .cycle-pager {
+  margin-top: 0;
+  justify-content: flex-start;
+}
+.board .cycle-label {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 8.5px;
+  line-height: 1.35;
+  text-align: left;
+}
+.board .chart {
+  padding-top: 12px;
+  gap: 8px;
+}
+.board .bars {
+  height: 54px;
+}
+.board .chart-empty {
+  padding: 16px 8px;
+}
 .metrics-grid[data-card="0"] .metric-card:not(:nth-child(1)),
 .metrics-grid[data-card="1"] .metric-card:not(:nth-child(2)),
 .metrics-grid[data-card="2"] .metric-card:not(:nth-child(3)) { visibility: hidden; }
 
-/* Sideways: two habit cards per row */
+/* Smaller popup dialogs from top Info / Options buttons on mobile */
+#accountDialog,
+#accentDialog,
+#dataDialog,
+#guideDialog {
+  width: min(344px, calc(100vw - 40px));
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  border-radius: 14px;
+}
+#accountDialog .dialog-box,
+#accentDialog .dialog-box,
+#dataDialog .dialog-box,
+#guideDialog .dialog-box {
+  padding: 14px 14px 12px;
+}
+#accountDialog h2,
+#accentDialog h2,
+#dataDialog h2,
+#guideDialog h2 {
+  margin-bottom: 10px;
+  font-size: 10.5px;
+}
+#guideDialog .guide-body {
+  max-height: min(48dvh, 300px);
+  font-size: 11px;
+  line-height: 1.45;
+}
+#guideDialog .guide-body h3 {
+  margin: 10px 0 4px;
+  font-size: 10px;
+}
+#accountDialog #syncStatus {
+  margin-bottom: 10px;
+}
+#accountDialog .dialog-note {
+  margin: 0 0 12px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+#accountDialog .auth-intro {
+  white-space: normal;
+}
+#accountDialog .dialog-field {
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 9.5px;
+}
+#accountDialog .password-field {
+  margin-bottom: 4px;
+}
+#accountDialog .forgot-link {
+  margin: 0 0 8px;
+}
+#accountDialog .dialog-field input {
+  height: 35px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+#accountDialog .data-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 6px 0 12px;
+}
+#accountDialog .data-actions button {
+  height: 34px;
+  font-size: 10px;
+  padding: 0 8px;
+}
+#accountDialog .dialog-actions {
+  margin-top: 2px;
+  padding-top: 10px;
+}
+#accountDialog .local-save-note {
+  font-size: 9.5px;
+}
+#accentDialog .pref-section {
+  gap: 6px;
+  padding-top: 9px;
+  margin-bottom: 10px;
+}
+#accentDialog .pref-heading {
+  font-size: 9px;
+}
+#accentDialog .accent-actions,
+#accentDialog .dialog-actions {
+  margin-top: 8px;
+}
+#dataDialog .data-actions {
+  gap: 7px;
+}
+#dataDialog .dialog-note {
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+
+/* Asset colors: 4 choices per row inside Style dialog on mobile */
+#accentDialog .accent-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+#accentDialog .accent-slot {
+  border-radius: 7px;
+  overflow: hidden;
+}
+#accentDialog .accent-swatch {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 3px 5px;
+  text-align: center;
+}
+#accentDialog .swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+#accentDialog .swatch-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  line-height: 1.1;
+}
+#accentDialog .accent-del {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 4px;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sideways / short landscape phones: scroll whole active card smoothly and show 2 habit cards per row */
 @media (orientation: landscape) {
   .habit-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board > .panel { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .matrix-panel .matrix-stage,
+  .queue-panel .queue-scroll { flex: none; overflow-y: visible; }
 }
 
 @media (max-width: 340px) {

@@ -1,4 +1,4 @@
-/* Precision terminal tokens: dark obsidian default, light architectural mode & dynamic accent */
+/* Precision terminal tokens: dark obsidian default, Ace glass theme & dynamic accent */
 
 :root {
   color-scheme: dark;
@@ -32,7 +32,6 @@
   --glow-ambient: transparent;
   --glow-secondary: transparent;
   --glow-tertiary: transparent;
-  --scanline: rgba(255, 255, 255, 0.008);
   --dot-tint: transparent;
   --on-emerald: #031008;
 
@@ -71,53 +70,6 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[data-theme="light"] {
-  color-scheme: light;
-
-  --canvas: #f2f5f3;
-  --surface: #ffffff;
-  --surface-raised: #f8faf9;
-  --well: #ebf0ed;
-  --head-fill: #e6ece8;
-  --protocol-head: #fbfdfc;
-
-  --ink: #0f1d16;
-  --ink-soft: #263930;
-  --ink-dim: #4c6256;
-  --ink-muted: #70857a;
-
-  --rule: rgba(15, 29, 22, 0.11);
-  --rule-hover: rgba(15, 29, 22, 0.21);
-  --cell-line: rgba(15, 29, 22, 0.065);
-
-  --scanline: rgba(15, 29, 22, 0.018);
-  --dot-tint: rgba(15, 29, 22, 0.055);
-
-  --cell-idle: rgba(15, 29, 22, 0.035);
-  --cell-border: rgba(15, 29, 22, 0.18);
-  --cell-rest-dot: rgba(15, 29, 22, 0.18);
-  --row-hover: rgba(15, 29, 22, 0.03);
-  --card-hover: rgba(255, 255, 255, 0.95);
-  --track-bg: rgba(15, 29, 22, 0.09);
-  --btn-bg: rgba(255, 255, 255, 0.82);
-  --ctrl-bg: rgba(255, 255, 255, 0.65);
-
-  --danger: #d92d3a;
-  --danger-bg: rgba(217, 45, 58, 0.10);
-  --danger-text: #ffffff;
-
-  --backdrop: rgba(15, 29, 22, 0.34);
-  --glass-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 249, 247, 0.84) 100%);
-  --glass-head: linear-gradient(180deg, rgba(243, 247, 245, 0.94) 0%, rgba(235, 241, 238, 0.86) 100%);
-  --glass-well: rgba(255, 255, 255, 0.78);
-  --glass-dialog: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(245, 248, 246, 0.98));
-  --toast-bg: rgba(255, 255, 255, 0.96);
-  --specular: rgba(255, 255, 255, 0.85);
-  --well-inset: rgba(15, 29, 22, 0.08);
-  --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 42px -26px rgba(15, 29, 22, 0.24);
-  --shadow-modal: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 28px 70px -16px rgba(15, 29, 22, 0.28);
-}
-
 /* Prism: 1:2:4 Curved Gradient (Light : Asset Color : Black) & Pure Transparent Blur Glass */
 html[data-theme="prism"] {
   color-scheme: dark;
@@ -138,7 +90,6 @@ html[data-theme="prism"] {
   --rule-hover: rgba(255, 255, 255, 0.18);
   --cell-line: rgba(255, 255, 255, 0.06);
 
-  --scanline: transparent;
   --dot-tint: transparent;
 
   --prism-grad-light: color-mix(in srgb, var(--emerald) 16%, #f4f6fa);

@@ -1,15 +1,14 @@
-/* Terminal display preferences: theme, animations, CRT scanlines & UI styles */
+/* Terminal display preferences: theme, animations & UI styles */
 import { $, PREFS_KEY } from './config.js';
 import { lsSet, readJSON } from './storage.js';
 
-const THEMES = ['dark', 'light', 'prism'];
+const THEMES = ['dark', 'prism'];
 const FILL_MODES = ['outline', 'filled'];
 const MARK_MODES = ['on', 'off'];
-const BAR_STYLES = ['glow', 'filled', 'stripe', 'segment'];
-const BTN_STYLES = ['glass', 'flat', 'sharp'];
+const BAR_STYLES = ['glow', 'filled', 'segment'];
+const BTN_STYLES = ['glass', 'flat'];
 
 const defaults = () => ({
-  scanlines: true,
   animations: true,
   theme: 'prism',
   checkboxTicked: 'outline',
@@ -31,7 +30,6 @@ function repairPrefs(data) {
     ? data.checkboxTicked
     : (data.checkboxStyle === 'filled' || data.checkboxStyle === 'square' ? 'filled' : 'outline');
   return {
-    scanlines: data.scanlines !== false,
     animations: data.animations !== false,
     theme: pick(THEMES, rawTheme, 'prism'),
     checkboxTicked: pick(FILL_MODES, migratedTicked, 'outline'),
@@ -47,9 +45,6 @@ let themeChangeCb = null;
 
 function applyPrefs() {
   const root = document.documentElement;
-  if (prefs.scanlines) root.removeAttribute('data-scanlines');
-  else root.setAttribute('data-scanlines', 'off');
-
   if (prefs.animations) root.removeAttribute('data-anim');
   else root.setAttribute('data-anim', 'off');
 
@@ -62,9 +57,7 @@ function applyPrefs() {
   root.setAttribute('data-bar-style', prefs.barStyle);
   root.setAttribute('data-btn-style', prefs.buttonStyle);
 
-  const scanToggle = $('prefScanlines');
   const animToggle = $('prefAnimations');
-  if (scanToggle) scanToggle.checked = prefs.scanlines;
   if (animToggle) animToggle.checked = prefs.animations;
 
   document.querySelectorAll('.theme-opt').forEach((btn) => {
@@ -88,10 +81,6 @@ export function getTheme() {
   return prefs.theme;
 }
 
-export function isLightTheme() {
-  return prefs.theme === 'light';
-}
-
 export function loadPrefs() {
   return { ...prefs };
 }
@@ -113,13 +102,6 @@ export function syncPrefsFromStorage() {
 
 export function initPrefs(onThemeChange) {
   themeChangeCb = onThemeChange || null;
-
-  const scanToggle = $('prefScanlines');
-  if (scanToggle) {
-    scanToggle.addEventListener('change', () => {
-      savePrefs({ ...prefs, scanlines: scanToggle.checked });
-    });
-  }
 
   const animToggle = $('prefAnimations');
   if (animToggle) {

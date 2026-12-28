@@ -144,11 +144,6 @@
   transition: border-color 0.22s ease, box-shadow 0.28s ease, transform 0.16s var(--ease-out), background-color 0.22s ease;
 }
 
-html[data-theme="light"] .focus-box {
-  background: linear-gradient(180deg, #ffffff 0%, rgba(15, 29, 22, 0.04) 100%);
-  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(15, 29, 22, 0.07);
-}
-
 .focus-toggle:hover .focus-box {
   border-color: var(--tc, var(--emerald));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 12px -3px color-mix(in srgb, var(--tc, var(--emerald)) 55%, transparent);
@@ -200,17 +195,12 @@ html[data-theme="light"] .focus-box {
   100% { transform: scale(1); box-shadow: inset 0 1px 2px var(--well-inset); }
 }
 
-/* Dark & Light: crisp outlined checkbox with colored tick (no solid fill) */
+/* Dark: crisp outlined checkbox with colored tick (no solid fill) */
 .focus-item.is-done .focus-box {
   border-width: 1.5px;
   border-color: var(--tc, var(--emerald));
   background: color-mix(in srgb, var(--tc, var(--emerald)) 9%, transparent);
   box-shadow: inset 0 0 8px -3px color-mix(in srgb, var(--tc, var(--emerald)) 32%, transparent), 0 0 10px -4px color-mix(in srgb, var(--tc, var(--emerald)) 42%, transparent);
-}
-
-html[data-theme="light"] .focus-item.is-done .focus-box {
-  background: color-mix(in srgb, var(--tc, var(--emerald)) 10%, #ffffff);
-  box-shadow: 0 1px 6px -2px color-mix(in srgb, var(--tc, var(--emerald)) 38%, transparent);
 }
 
 .focus-item.is-done .focus-box::before {
