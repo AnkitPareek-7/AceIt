@@ -32,6 +32,7 @@ function render() {
   $('accountEmail').textContent = user?.email ?? '';
   $('accountLabel').textContent = user ? 'Synced' : 'Sign in';
   $('accountClose').textContent = user ? 'Close' : 'Use without account';
+  $('dataBtn').style.display = user ? 'none' : ''; // export/import only when signed out
 }
 
 const readBase = () => {

@@ -1,18 +1,46 @@
-/* Phone only: Quests / Habits tabs, and hold-to-subtract on count cells. */
-let nav = null;
+/* Phone only: one stats card at a time, Today + previous day in the grid, hold-to-subtract. */
+const CARDS = ['Week', 'Month', 'Consistency'];
+let switcher = null;
+let observer = null;
+let shownMonth = '';
+let width = 0;
+let hintText = '';
 let holdTimer = 0;
 let held = false;
 
-const board = () => document.querySelector('.board');
+const $ = (id) => document.getElementById(id);
 
-function showTab(tab) {
-  board().dataset.tab = tab;
-  nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
-  if (tab !== 'habits') return;
-  // The grid was hidden, so bring today's column into view now.
-  const cell = document.querySelector('#matrixTable th.today');
-  const scroller = cell?.closest('.scroll');
-  if (scroller) scroller.scrollLeft = Math.max(0, cell.offsetLeft - (scroller.clientWidth - cell.offsetWidth) / 2);
+/* Put today at the right edge of the grid, with the previous day beside it. */
+function showToday() {
+  const table = $('matrixTable');
+  const scroller = table.parentElement;
+  const today = table.querySelector('th.today');
+  if (today) {
+    const gap = today.getBoundingClientRect().right - scroller.getBoundingClientRect().left - scroller.clientWidth;
+    scroller.scrollLeft += gap;
+  } else {
+    // Past months open on their last days, future months on their first.
+    const future = !table.querySelector('.check:not(:disabled), .measure-cell:not(:disabled)');
+    scroller.scrollLeft = future ? 0 : scroller.scrollWidth;
+  }
+}
+
+function onRender() {
+  const month = $('monthLabel').textContent;
+  if (month === shownMonth || !$('matrixTable').offsetWidth) return;
+  shownMonth = month;
+  showToday();
+}
+
+function onResize() {
+  if (window.innerWidth === width) return; // ignore the address bar showing and hiding
+  width = window.innerWidth;
+  showToday();
+}
+
+function showCard(index) {
+  document.querySelector('.metrics-grid').dataset.card = index;
+  switcher.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
 }
 
 function startHold(e) {
@@ -42,22 +70,40 @@ function eatClick(e) {
 const HOLD_EVENTS = [['pointerdown', startHold], ['pointerup', cancelHold], ['pointercancel', cancelHold], ['contextmenu', onContextMenu], ['click', eatClick]];
 
 export function enable() {
-  if (nav) return;
-  nav = document.createElement('nav');
-  nav.className = 'phone-tabs';
-  nav.setAttribute('aria-label', 'Sections');
-  nav.innerHTML = '<button type="button" data-tab="quests">Quests</button><button type="button" data-tab="habits">Habits</button>';
-  nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
-  document.body.append(nav);
+  if (switcher) return;
+  switcher = document.createElement('div');
+  switcher.className = 'stat-switch';
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', 'Choose a stats card');
+  switcher.innerHTML = CARDS.map((name) => `<button type="button">${name}</button>`).join('');
+  switcher.addEventListener('click', (e) => {
+    const i = [...switcher.children].indexOf(e.target);
+    if (i >= 0) showCard(i);
+  });
+  document.querySelector('.metrics-strip').prepend(switcher);
+  showCard(0);
+
+  hintText = $('scrollHint').textContent;
+  $('scrollHint').textContent = '← Swipe for earlier days';
+
+  observer = new MutationObserver(onRender);
+  observer.observe($('matrixTable'), { childList: true });
+  width = window.innerWidth;
+  window.addEventListener('resize', onResize);
   HOLD_EVENTS.forEach(([type, fn]) => document.addEventListener(type, fn, true));
-  showTab('quests');
+  shownMonth = $('monthLabel').textContent;
+  requestAnimationFrame(showToday);
+  document.fonts.ready.then(showToday);
 }
 
 export function disable() {
-  if (!nav) return;
+  if (!switcher) return;
   cancelHold();
+  observer.disconnect();
+  window.removeEventListener('resize', onResize);
   HOLD_EVENTS.forEach(([type, fn]) => document.removeEventListener(type, fn, true));
-  nav.remove();
-  nav = null;
-  delete board().dataset.tab;
+  switcher.remove();
+  switcher = null;
+  delete document.querySelector('.metrics-grid').dataset.card;
+  $('scrollHint').textContent = hintText;
 }

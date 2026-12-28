@@ -1,40 +1,64 @@
 /* Phone, portrait and landscape */
-.shell { height: auto; min-height: 100dvh; overflow: visible; padding: 10px 8px calc(72px + env(safe-area-inset-bottom)); }
+.shell { height: auto; min-height: 100dvh; overflow: visible; padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
 .board { grid-template-columns: minmax(0, 1fr); }
-.board[data-tab="quests"] .matrix-panel,
-.board[data-tab="habits"] .queue-panel { display: none; }
 .queue-scroll { max-height: none; }
-
-.phone-tabs { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: #0a0f0d; border-top: 1px solid var(--rule); }
-.phone-tabs button { height: 44px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
-  font: 700 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
-.phone-tabs button[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); }
-html[data-theme="light"] .phone-tabs { background: #fff; }
-
-/* Bigger touch targets */
-.masthead-right .icon-btn { width: auto; min-width: 40px; height: 40px; }
-.board .ctrl-btn, .board .primary-btn, .board .pager .ctrl-btn { min-height: 40px; }
-.board .sq-btn { min-width: 40px; }
 .board input { font-size: 16px; } /* stops iPhone zooming on focus */
 
-.matrix-panel .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* Compact buttons */
+.masthead-right .icon-btn { width: auto; min-width: 34px; height: 34px; }
+.board .ctrl-btn, .board .primary-btn { min-height: 34px; }
 
-/* Grid: narrower names, no progress column, taller rows */
-.board .matrix-wrap { --names-w: 112px; --row-h: 44px; }
-#routineProgress { display: none; }
+/* Date bar: fixed columns, so the arrows, date and Today can't overlap */
+.board .panel-head .pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px auto; width: 100%; align-items: center; }
+.board .pager .month-heading, .board .pager .date-readout { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.board .pager .sq-btn { width: 36px; min-width: 0; padding: 0; }
+
+/* Four routine buttons on one row */
+.matrix-panel .toolbar { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 4px; }
+.board .toolbar > button { min-width: 0; height: 34px; padding: 0 2px; font-size: 9px; letter-spacing: 0; white-space: nowrap; justify-content: center; }
+
+/* Grid: name | previous day | today | progress */
+.matrix-panel .matrix-stage, .board .matrix-wrap { flex: none; min-height: 0; max-height: none; }
+.board .matrix-wrap { --names-w: 104px; --prog-w: 50px; --row-h: 60px; }
+#routineNames .name { overflow: hidden; }
+#routineNames .name-row { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding-left: 8px; }
+#routineNames .drag-grip { display: none; }
+#routineNames .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-align: left; }
+#routineNames .name-meta { margin: 0; }
+.board .matrix-wrap .scroll { container-type: inline-size; scroll-snap-type: x mandatory; }
 #matrixTable { width: max-content; min-width: 100%; }
-#matrixTable th, #matrixTable td { min-width: 36px; }
+#matrixTable .r-day th { scroll-snap-align: end; }
+#matrixTable .r-day th, #matrixTable td { width: 50cqw; min-width: 50cqw; }
+#matrixTable .r-day .dn, #matrixTable .r-day .dw { display: block; }
+#matrixTable td > * { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin: 0 auto; }
+#matrixTable td > .check { display: block; }
 
-/* Charts: swipe sideways instead of stacking */
-.board .metrics-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-.board .metric-card { flex: 0 0 86%; scroll-snap-align: start; }
+/* Big white boxes */
+html #matrixTable td > .check:not(:checked):not(:disabled),
+html #matrixTable td > .measure-cell:not(.is-filled):not(:disabled) { border: 2.5px solid #fff; border-radius: 12px; background-color: rgba(255, 255, 255, 0.10); }
+html #matrixTable td > .check:not(:checked):not(:disabled)::after,
+html #matrixTable td > .measure-cell.is-missed:not(.is-partial):not(.is-filled)::after { display: none; }
+html #matrixTable td > .check:checked, html #matrixTable td > .measure-cell.is-filled { border-width: 2.5px; border-radius: 12px; }
+#matrixTable .check:checked::after { scale: 2; }
+#matrixTable .measure-cell { font-size: 16px; }
+html[data-theme="light"] #matrixTable td > .check:not(:checked):not(:disabled),
+html[data-theme="light"] #matrixTable td > .measure-cell:not(.is-filled):not(:disabled) { border-color: var(--ink); background-color: #fff; }
 
+/* Stats: one card at a time, with its own switch (week arrows stay inside the Week card) */
+.stat-switch { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 4px; margin-bottom: 8px; }
+.stat-switch button { height: 32px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
+  font: 700 10px var(--font-mono); text-transform: uppercase; }
+.stat-switch button[aria-pressed="true"] { border-color: var(--emerald); color: var(--emerald); }
+.metrics-grid[data-card="0"] .metric-card:not(:nth-child(1)),
+.metrics-grid[data-card="1"] .metric-card:not(:nth-child(2)),
+.metrics-grid[data-card="2"] .metric-card:not(:nth-child(3)) { display: none; }
+
+/* Sideways there is room for a whole week */
 @media (orientation: landscape) {
-  .board .matrix-wrap { --names-w: 140px; --row-h: 40px; }
-  .matrix-panel .toolbar { grid-template-columns: repeat(4, 1fr); }
-  .shell { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
-  .phone-tabs { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
-  .phone-tabs button { height: 40px; }
-  .board .metric-card { flex-basis: 48%; }
+  .board .matrix-wrap { --names-w: 150px; }
+  #matrixTable .r-day th, #matrixTable td { width: calc(100cqw / 7); min-width: calc(100cqw / 7); }
+}
+
+@media (max-width: 340px) {
+  .board .toolbar > button { font-size: 8px; }
 }
