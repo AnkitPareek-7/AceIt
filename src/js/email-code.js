@@ -4,14 +4,12 @@ import { $ } from './config.js';
 
 export function initEmailCode(db, onClose) {
   const authForm = $('authForm');
-  const actions = authForm.querySelector('.data-actions');
+  const accountFooter = $('accountFooter');
+  const accountDialog = $('accountDialog');
+  const forgotBtn = $('forgotBtn');
 
-  actions.insertAdjacentHTML('beforebegin', `
-    <p class="dialog-note">New accounts are confirmed with a code sent by email. Use an email you can open: it is how you reset a forgotten password.</p>`);
-  actions.insertAdjacentHTML('afterend', `
-    <div class="dialog-actions"><button type="button" class="ctrl-btn" id="forgotBtn">Forgot password?</button></div>`);
   authForm.insertAdjacentHTML('afterend', `
-    <form id="codeForm" style="flex-direction:column;gap:0" hidden>
+    <form id="codeForm" hidden>
       <p class="dialog-note" id="codeNote"></p>
       <p class="data-status" id="codeStatus" role="status" hidden></p>
       <label class="dialog-field">Code from email
@@ -23,6 +21,8 @@ export function initEmailCode(db, onClose) {
       <div class="data-actions">
         <button type="submit" class="primary-btn" id="codeSubmit"></button>
         <button type="button" class="ctrl-btn" id="codeResend">Resend code</button>
+      </div>
+      <div class="dialog-actions code-footer">
         <button type="button" class="ctrl-btn" id="codeBack">Back</button>
       </div>
     </form>`);
@@ -38,6 +38,14 @@ export function initEmailCode(db, onClose) {
     el.hidden = !msg;
   };
 
+  const sayAuthStatus = (msg, isError = false) => {
+    const el = $('syncStatus');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('is-error', isError);
+    el.hidden = !msg;
+  };
+
   function show(nextMode, nextEmail) {
     mode = nextMode;
     email = nextEmail;
@@ -48,19 +56,38 @@ export function initEmailCode(db, onClose) {
     $('newPasswordField').hidden = !reset;
     $('newPassword').required = reset;
     $('codeSubmit').textContent = reset ? 'Set password' : 'Confirm email';
-    $('codeNote').textContent = reset
-      ? `If ${email} has an account, a code is on its way. Enter it with your new password.`
-      : `Enter the code we sent to ${email}. Already registered? Press Back and use Sign in or Forgot password.`;
+
+    const noteEl = $('codeNote');
+    noteEl.textContent = '';
+    if (reset) {
+      noteEl.textContent = `If ${email} has an account, a code is on its way. Enter it with your new password.`;
+    } else {
+      const line1 = document.createElement('span');
+      line1.textContent = `Enter the code we sent to ${email}.`;
+      const line2 = document.createElement('span');
+      line2.className = 'code-note-sub';
+      line2.textContent = 'Sign in if you are already registered.';
+      noteEl.append(line1, line2);
+    }
+
     say('');
+    sayAuthStatus('');
     authForm.hidden = true;
+    if (accountFooter) accountFooter.hidden = true;
     $('codeForm').hidden = false;
     $('codeInput').focus();
   }
 
   function close() {
     $('codeForm').hidden = true;
+    if (accountFooter) accountFooter.hidden = false;
     onClose();
   }
+
+  // If the dialog is closed via Esc or backdrop while on the code screen, restore the login footer.
+  accountDialog?.addEventListener('close', () => {
+    if (!$('codeForm').hidden) close();
+  });
 
   const send = () => (mode === 'recovery'
     ? db.auth.resetPasswordForEmail(email)
@@ -86,22 +113,21 @@ export function initEmailCode(db, onClose) {
     if (mode === 'recovery') {
       const { error } = await db.auth.updateUser({ password: $('newPassword').value });
       if (error) return say(error.message, true);
-      alert('Password changed. You are signed in.');
+      sayAuthStatus('Password changed. You are signed in.');
     }
     $('authPassword').value = '';
     close();
   });
 
-  $('forgotBtn').addEventListener('click', async () => {
+  forgotBtn?.addEventListener('click', async () => {
     const input = $('authEmail');
     const address = input.value.trim();
-    show('recovery', address);
     if (!address || !input.checkValidity()) {
-      close();
+      sayAuthStatus('Type your email address first, then click "Forgot password?".', true);
       input.focus();
-      alert('Type your email address first, then press "Forgot password?".');
       return;
     }
+    show('recovery', address);
     const { error } = await send();
     if (error) say(error.message, true);
   });

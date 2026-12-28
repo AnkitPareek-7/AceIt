@@ -193,13 +193,11 @@
           <li><strong>Tracking Date</strong>: set an overall start date. Earlier cells stay dimmed and all three metrics count forward from that day.</li>
           <li><strong>Daily Quests</strong>: past dates open read-only (click <em>Edit</em> to modify); future dates let you click <em>Plan Future Quest</em> to schedule ahead. Prefix with <code>!</code> for high or <code>~</code> for low priority, and carry unfinished items forward with one click.</li>
           <li><strong>Streaks</strong>: compact active-day streak tags appear beside each routine's cadence code (hover to see your best streak).</li>
-          <li><strong>Style &amp; Customization</strong>: open <em>Style</em> to switch themes (<em>Dark</em>, <em>Light</em>, <em>Ace</em>), choose an asset color (save up to <strong>8 custom colors</strong>), customize <strong>checkbox</strong>, <strong>bar</strong>, and <strong>button</strong> styles, and toggle animations or scanlines.</li>
+          <li><strong>Style &amp; Customization</strong>: open <em>Style</em> to switch themes (<em>Dark</em>, <em>Ace</em>), choose an asset color (save up to <strong>8 custom colors</strong>), customize <strong>checkbox</strong>, <strong>bar</strong>, and <strong>button</strong> styles, and toggle animations.</li>
           <li><strong>Data Backup</strong>: export/import full JSON backups or download routine history as CSV. Everything stays in your browser and syncs across tabs.</li>
         </ul>
         <h3>Display Options</h3>
         <dl>
-          <dt>CRT Scanlines</dt>
-          <dd>Adds a subtle horizontal phosphor scanline texture across the terminal background for a classic CRT monitor look. Toggle it off inside <em>Style</em> for a crisp, flat background.</dd>
           <dt>Animations</dt>
           <dd>Controls transitions, glow bursts, rolling stat numbers, and subtle effects. Turn it off inside <em>Style</em> for instant, distraction-free updates.</dd>
         </dl>
@@ -375,9 +373,8 @@
       <h2 id="accentTitle">Style</h2>
       <div class="pref-section pref-top">
         <span class="pref-heading">Theme</span>
-        <div class="theme-toggle theme-3" role="group" aria-label="Theme">
+        <div class="theme-toggle" role="group" aria-label="Theme">
           <button type="button" class="theme-opt" data-theme-choice="dark" aria-pressed="false">Dark</button>
-          <button type="button" class="theme-opt" data-theme-choice="light" aria-pressed="false">Light</button>
           <button type="button" class="theme-opt is-active" data-theme-choice="prism" aria-pressed="true">Ace</button>
         </div>
       </div>
@@ -426,33 +423,24 @@
       </div>
       <div class="pref-section">
         <span class="pref-heading">Bar Style</span>
-        <div class="style-toggle" role="group" aria-label="Bar style">
+        <div class="style-toggle cols-3" role="group" aria-label="Bar style">
           <button type="button" class="style-opt is-active" data-style-group="barStyle" data-style-val="glow" aria-pressed="true">Glow</button>
           <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="filled" aria-pressed="false">Filled</button>
-          <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="stripe" aria-pressed="false">Stripe</button>
           <button type="button" class="style-opt" data-style-group="barStyle" data-style-val="segment" aria-pressed="false">Segment</button>
         </div>
       </div>
       <div class="pref-section">
         <span class="pref-heading">Button Style</span>
-        <div class="style-toggle cols-3" role="group" aria-label="Button style">
+        <div class="style-toggle cols-2" role="group" aria-label="Button style">
           <button type="button" class="style-opt is-active" data-style-group="buttonStyle" data-style-val="glass" aria-pressed="true">Glass</button>
           <button type="button" class="style-opt" data-style-group="buttonStyle" data-style-val="flat" aria-pressed="false">Flat</button>
-          <button type="button" class="style-opt" data-style-group="buttonStyle" data-style-val="sharp" aria-pressed="false">Sharp</button>
         </div>
       </div>
       <div class="pref-section">
-        <span class="pref-heading">Effects &amp; Display</span>
-        <div class="pref-grid-2">
-          <label class="pref-toggle" for="prefAnimations">
-            <span>Animations</span>
-            <input type="checkbox" id="prefAnimations" checked />
-          </label>
-          <label class="pref-toggle" for="prefScanlines">
-            <span>CRT Scanlines</span>
-            <input type="checkbox" id="prefScanlines" checked />
-          </label>
-        </div>
+        <label class="pref-toggle" for="prefAnimations">
+          <span>Animations</span>
+          <input type="checkbox" id="prefAnimations" checked />
+        </label>
       </div>
       <div class="dialog-actions">
         <button type="button" class="ctrl-btn" id="accentReset">Reset All</button>
@@ -483,13 +471,14 @@
       <h2 id="accountTitle">Account &amp; Sync</h2>
       <p id="syncStatus" class="data-status" role="status" hidden></p>
       <form id="authForm">
-        <p class="dialog-note">Sign in to see your habits and quests on all your devices.</p>
+        <p class="dialog-note auth-intro">Sign in to see your data on all your devices.</p>
         <label class="dialog-field" for="authEmail">Email
           <input type="email" id="authEmail" autocomplete="email" placeholder="you@gmail.com" required />
         </label>
-        <label class="dialog-field" for="authPassword">Password
+        <label class="dialog-field password-field" for="authPassword">Password
           <input type="password" id="authPassword" autocomplete="current-password" placeholder="At least 8 characters" minlength="8" required />
         </label>
+        <button type="button" class="link-btn forgot-link" id="forgotBtn">Forgot password?</button>
         <div class="data-actions">
           <button type="submit" class="primary-btn">Sign in</button>
           <button type="button" class="ctrl-btn" id="signUpBtn">Create account</button>
@@ -503,8 +492,9 @@
           <button type="button" class="ctrl-btn" id="signOutBtn">Sign out</button>
         </div>
       </div>
-      <div class="dialog-actions">
-        <button type="button" class="ctrl-btn" id="accountClose">Close</button>
+      <div class="dialog-actions" id="accountFooter">
+        <span id="localSaveNote" class="local-save-note">Saves your data locally in this browser.</span>
+        <button type="button" class="ctrl-btn" id="accountClose">Proceed without account</button>
       </div>
     </div>
   </dialog>

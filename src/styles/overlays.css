@@ -130,7 +130,6 @@
 }
 
 .dialog input[type="date"] { color-scheme: dark; }
-html[data-theme="light"] .dialog input[type="date"] { color-scheme: light; }
 
 .measure-dialog { width: min(360px, calc(100vw - 32px)); }
 
@@ -607,10 +606,6 @@ html[data-theme="light"] .dialog input[type="date"] { color-scheme: light; }
   box-shadow: inset 0 1px 2px var(--well-inset);
 }
 
-.theme-toggle.theme-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .theme-opt {
   height: 30px;
   border: 0;
@@ -714,7 +709,7 @@ html[data-theme="prism"] .toast-undo {
 
 /* Account & Sync Dialog */
 #accountDialog {
-  width: min(468px, calc(100vw - 32px));
+  width: min(476px, calc(100vw - 32px));
 }
 
 #accountDialog .dialog-box {
@@ -731,7 +726,8 @@ html[data-theme="prism"] .toast-undo {
 }
 
 #authForm,
-#accountPanel {
+#accountPanel,
+#codeForm {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -746,6 +742,16 @@ html[data-theme="prism"] .toast-undo {
   white-space: normal;
 }
 
+#accountDialog .auth-intro {
+  white-space: nowrap;
+}
+
+#accountDialog .code-note-sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-muted);
+}
+
 #accountDialog .dialog-field {
   display: flex;
   flex-direction: column;
@@ -754,6 +760,33 @@ html[data-theme="prism"] .toast-undo {
   margin-bottom: 18px;
   font-size: 10px;
   white-space: nowrap;
+}
+
+#accountDialog .password-field {
+  margin-bottom: 6px;
+}
+
+#accountDialog .link-btn {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: color 0.14s ease;
+}
+
+#accountDialog .link-btn:hover {
+  color: var(--emerald);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#accountDialog .forgot-link {
+  align-self: flex-end;
+  margin: 0 0 14px;
 }
 
 #accountDialog .dialog-field input {
@@ -793,6 +826,27 @@ html[data-theme="prism"] .toast-undo {
   border-top: 1px solid var(--rule);
 }
 
+#accountDialog #accountFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+#accountDialog #accountFooter #accountClose {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+#accountDialog .local-save-note {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
 html[data-theme="prism"] #accountDialog .dialog-field input {
   background: rgba(255, 255, 255, 0.045);
   border-color: rgba(255, 255, 255, 0.16);
@@ -805,7 +859,13 @@ html[data-theme="prism"] #accountDialog .dialog-field input:focus {
 
 @media (max-width: 440px) {
   #accountDialog .dialog-box { padding: 24px 18px 20px; }
+  #accountDialog .auth-intro { white-space: normal; }
   #accountDialog .data-actions { grid-template-columns: minmax(0, 1fr); }
+  #accountDialog #accountFooter {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #accountDialog #accountFooter #accountClose { margin-left: 0; }
 }
 
 /* Scrollbars */
