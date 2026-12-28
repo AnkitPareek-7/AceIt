@@ -3,6 +3,7 @@
 import { $, ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY } from './config.js';
 import { lsGet, lsRemove, lsSet, onStorageWrite } from './storage.js';
 import { mergeRaw } from './merge.js';
+import { initEmailCode } from './email-code.js';
 import { GOOGLE_LOGIN, SUPABASE_KEY, SUPABASE_URL } from './supabase-config.js';
 
 const KEYS = [ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY];
@@ -12,6 +13,7 @@ const BASE_KEY = 'aceit.sync.base';   // copy of the data as of the last sync
 const LIBRARY = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 let db = null;
+let emailCode = null;
 let user = null;
 let onRemoteChange = () => {};
 let pushTimer = null;
@@ -29,6 +31,7 @@ function render() {
   $('accountPanel').hidden = !user;
   $('accountEmail').textContent = user?.email ?? '';
   $('accountLabel').textContent = user ? 'Synced' : 'Sign in';
+  $('accountClose').textContent = user ? 'Close' : 'Use without account';
 }
 
 const readBase = () => {
@@ -39,6 +42,38 @@ function wipeLocal() {
   KEYS.forEach(lsRemove);
   lsRemove(BASE_KEY);
   lsRemove(OWNER_KEY);
+}
+
+// Habits, quests or a tracking date. A changed theme alone isn't worth asking about.
+const hasRecords = (read) => !!read(ANCHOR_KEY) || [ROUTINES_KEY, FOCUS_KEY].some((key) => {
+  try { return Object.keys(JSON.parse(read(key)) || {}).length > 0; } catch { return false; }
+});
+
+// Popup shown when this browser AND the account both have data. Resolves 'merge', 'cloud' or 'cancel'.
+function askDataChoice() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'dialog';
+  dialog.innerHTML = `
+    <form method="dialog" class="dialog-box">
+      <h2>Data found in this browser</h2>
+      <p class="dialog-note">Your account already has saved data too. What should happen to the data in this browser?</p>
+      <p class="dialog-note"><strong>Merge</strong>: keep both. Where the same setting differs, your account wins.</p>
+      <p class="dialog-note"><strong>Use account data</strong>: remove this browser's data and load your account.</p>
+      <div class="data-actions">
+        <button class="primary-btn" value="merge">Merge</button>
+        <button class="ctrl-btn" value="cloud">Use account data</button>
+        <button class="ctrl-btn" value="cancel">Cancel sign-in</button>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      const choice = dialog.returnValue || 'cancel'; // Esc key = cancel
+      dialog.remove();
+      resolve(choice);
+    });
+    dialog.showModal();
+  });
 }
 
 // A dialog other than Account is open: don't redraw the app underneath the person typing.
@@ -58,6 +93,30 @@ async function syncOnce() {
     lsSet(`aceit.sync.stash.${owner}`, JSON.stringify(Object.fromEntries(KEYS.map((k) => [k, lsGet(k)]))));
     wipeLocal();
     onRemoteChange();
+  }
+
+  // First time this browser's data meets this account: let the person decide.
+  if (!lsGet(OWNER_KEY)) {
+    const cloud = new Map(rows.map((row) => [row.key, row.value]));
+    const differs = KEYS.some((k) => cloud.has(k) && lsGet(k) !== null && lsGet(k) !== cloud.get(k));
+    if (differs && hasRecords(lsGet) && hasRecords((k) => cloud.get(k))) {
+      let choice = await askDataChoice();
+      if (choice === 'cloud' && !confirm('Remove the habits and quests stored in this browser?')) choice = 'cancel';
+      if (user?.id !== uid) return false;
+      if (choice === 'cancel') {
+        user = null;
+        await db.auth.signOut({ scope: 'local' });
+        render();
+        return 'cancelled';
+      }
+      if (choice === 'cloud') {
+        lsSet('aceit.sync.stash.guest', JSON.stringify(Object.fromEntries(KEYS.map((k) => [k, lsGet(k)]))));
+        wipeLocal();
+        onRemoteChange();
+      }
+      if (choice === 'merge') lsSet(OWNER_KEY, uid); // answered: don't ask again
+      return 'retry'; // read the cloud again: time has passed while the popup was open
+    }
   }
   lsSet(OWNER_KEY, uid);
 
@@ -110,6 +169,7 @@ function syncNow() {
       let result = 'retry';
       for (let i = 0; i < 3 && result === 'retry'; i++) result = await syncOnce();
       if (result === true) setStatus(`Saved to cloud at ${new Date().toLocaleTimeString()}`);
+      else if (result === 'cancelled') setStatus('Sign-in cancelled. Your browser data is unchanged.');
       else setStatus('Changes waiting to sync.');
       return result === true;
     } catch (err) {
@@ -130,6 +190,7 @@ function schedulePush() {
 
 async function signOut() {
   const saved = await syncNow();
+  if (!user) return; // sign-in was cancelled at the popup: keep the browser data
   if (!saved && !confirm('Some changes have not reached the cloud and will be lost. Sign out anyway?')) return;
   clearTimeout(pushTimer);
   user = null;
@@ -153,7 +214,10 @@ function wireDialog() {
     if (!db) return;
     setStatus('Signing in…');
     const { error } = await db.auth.signInWithPassword(credentials());
-    if (error) setStatus(error.message, true);
+    if (error?.code === 'email_not_confirmed') {
+      setStatus('');
+      emailCode.resendSignup(credentials().email);
+    } else if (error) setStatus(error.message, true);
     else $('authPassword').value = '';
   });
 
@@ -165,7 +229,10 @@ function wireDialog() {
       options: { emailRedirectTo: location.origin + location.pathname }
     });
     if (error) setStatus(error.message, true);
-    else if (!data.session) setStatus('Check your email to confirm, then sign in.');
+    else if (!data.session) {
+      setStatus('');
+      emailCode.confirmSignup(credentials().email);
+    }
     else $('authPassword').value = '';
   });
 
@@ -201,13 +268,20 @@ export async function initSync(options) {
     return;
   }
 
+  emailCode = initEmailCode(db, render);
+
   onStorageWrite((key) => { if (user && KEYS.includes(key)) schedulePush(); });
 
-  db.auth.onAuthStateChange((_event, session) => {
+  db.auth.onAuthStateChange((event, session) => {
     const next = session?.user ?? null;
     const isNew = next && next.id !== user?.id;
     user = next;
     render();
+    // New visitor (not signed in, nothing saved in this browser): open the sign-in window.
+    const isEmpty = KEYS.every((k) => lsGet(k) === null);
+    if (event === 'INITIAL_SESSION' && !user && isEmpty && !document.querySelector('dialog[open]')) {
+      $('accountDialog').showModal();
+    }
     // Supabase advises not to call it from inside this callback, so defer.
     if (isNew) setTimeout(syncNow, 0);
   });
