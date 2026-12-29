@@ -1,4 +1,4 @@
-/* Phone, portrait and landscape — fixed top header + bottom Habits/Quests bar with internal card scrolling */
+/* Phone, portrait and landscape — fixed top header, one card at a time with internal scrolling */
 html, body {
   height: 100%;
   overflow: hidden;
@@ -257,7 +257,7 @@ html[data-btn-style] .matrix-panel .toolbar > button {
 
 /* Habits: one card each, slender vertically */
 .matrix-panel .matrix-wrap, .matrix-panel .scroll-hint { display: none; }
-.habit-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.habit-view { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; }
 .habit-view[hidden] { display: none; }
 .habit-view button { font-family: var(--font-mono); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .habit-view button:disabled { opacity: 0.3; cursor: default; }
@@ -367,32 +367,15 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
 
 /* Vertically slender habit cards with inline streak icon + percentage and subtle asset-color bottom edge highlight */
 .habit-card {
-  position: relative;
-  overflow: hidden;
   min-width: 0;
-  padding: 6px 9px;
+  padding: 5px 9px;
   border: 1px solid var(--rule);
   border-left: 3px solid var(--c);
+  border-bottom: 2px solid var(--c); /* joins the left edge around the corner */
   border-radius: 10px;
   background: var(--well);
 }
-.habit-card::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--emerald) 18%, transparent) 0%,
-    color-mix(in srgb, var(--emerald) 78%, transparent) 50%,
-    color-mix(in srgb, var(--emerald) 18%, transparent) 100%
-  );
-  opacity: 0.85;
-  pointer-events: none;
-}
-.habit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.habit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
 .habit-text { flex: 1; min-width: 0; }
 .habit-title-row {
   display: flex;
@@ -445,7 +428,7 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
 .today-btn-big {
   flex: none;
   min-width: 70px;
-  height: 30px;
+  height: 26px;
   padding: 0 9px;
   border: 1px solid color-mix(in srgb, var(--c, var(--emerald)) 68%, rgba(255, 255, 255, 0.2));
   border-radius: 8px;
@@ -475,7 +458,7 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 0.5px;
-  height: 31px;
+  height: 27px;
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: 7px;
@@ -529,64 +512,6 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
   display: none;
 }
 
-/* Collapsible animated Stats Report drawer (default collapsed on mobile) */
-.stats-toggle-btn {
-  width: 100%;
-  height: 32px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 1px solid var(--rule-hover);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(14px) saturate(130%);
-  -webkit-backdrop-filter: blur(14px) saturate(130%);
-  color: var(--ink-soft);
-  font: 700 10px var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
-}
-.stats-toggle-btn[aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--emerald) 55%, rgba(255, 255, 255, 0.2));
-  background: color-mix(in srgb, var(--emerald) 10%, rgba(255, 255, 255, 0.04));
-  color: var(--emerald);
-}
-.stats-toggle-chevron {
-  margin-left: auto;
-  opacity: 0.78;
-  transition: transform 0.28s var(--ease-out);
-}
-.stats-toggle-btn[aria-expanded="true"] .stats-toggle-chevron {
-  transform: rotate(180deg);
-}
-
-.stats-drawer {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transform: translateY(8px);
-  margin-top: 0;
-  transition:
-    grid-template-rows 0.28s var(--ease-out),
-    opacity 0.22s ease,
-    transform 0.28s var(--ease-out),
-    margin-top 0.28s var(--ease-out);
-}
-.stats-drawer.is-open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transform: translateY(0);
-  margin-top: 7px;
-}
-.stats-drawer-inner {
-  overflow: hidden;
-  min-height: 0;
-}
-
 /* Stats: one card at a time, with synced Week Index (week arrows removed on mobile) */
 .stat-switch { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 4px; margin-bottom: 5px; }
 .stat-switch button { height: 26px; border: 1px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink-muted);
@@ -618,7 +543,7 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
   gap: 8px;
 }
 .board .bars {
-  height: 54px;
+  height: 42px;
 }
 .board .chart-empty {
   padding: 16px 8px;
@@ -765,6 +690,39 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Phone: page dots replace the Habits/Quests bar; swipe the card to switch */
+.page-dots {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.page-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.page-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink-muted);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+.page-dot.is-active::before { width: 16px; background: var(--emerald); }
+
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .board { padding-bottom: 0; touch-action: pan-y pinch-zoom; }
+  .toast { bottom: calc(26px + env(safe-area-inset-bottom)); }
 }
 
 /* Sideways / short landscape phones: scroll whole active card smoothly and show 2 habit cards per row */

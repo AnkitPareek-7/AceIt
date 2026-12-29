@@ -30,7 +30,7 @@ async function apply() {
     phoneModule ||= import('./phone.js');
     const mod = await phoneModule;
     if (useCompact) {
-      mod.enable({ collapsibleStats: isPhone, showYear: isTablet });
+      mod.enable({ isPhone, showYear: isTablet });
     } else {
       mod.disable();
     }

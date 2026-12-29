@@ -1,5 +1,6 @@
-/* Phone only: fixed bottom Habits/Quests tabs, habit cards instead of the month grid,
-   and one collapsible stats card at a time. The month table stays in the page (hidden).
+/* Phone and tablet: habit cards instead of the month grid.
+   Phone: swipe between Habits and Quests, with one stats card always on screen.
+   Tablet: bottom Habits/Quests tabs. The month table stays in the page (hidden).
    Cards read from it and forward taps to it, so saving, streaks and sync keep working. */
 const CARDS = ['Week', 'Month', 'Consistency'];
 const $ = (id) => document.getElementById(id);
@@ -7,22 +8,19 @@ const $ = (id) => document.getElementById(id);
 const ICONS = {
   habits: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2 2 5-5"/></svg>',
   quests: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6l1 1 2-2"/><path d="M4 12l1 1 2-2"/><circle cx="5.5" cy="18" r="1"/></svg>',
-  stats: '<svg height="13" width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="15"/></svg>',
-  chevron: '<svg class="stats-toggle-chevron" height="13" width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"/></svg>',
   flame: '<svg class="habit-streak-icon" height="10" width="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5 2c.3 3.2-1.8 5.2-2.9 7-.5.9-.9 2-.8 3 .1.5.4 1 .8 1.2-.2-.9.1-1.9.8-2.6.1 1.6 1 2.7 1.9 3.6.9.9 1.6 2 1.6 3.4 0 2.1-1.6 3.9-3.9 4.2-3.4.4-6.3-2.1-6.5-5.5-.2-3.3 1.7-6.1 4-8.4C9.4 6 11.4 4.1 12.5 2Zm2.3 5.2c2.5 2 4.7 5.2 4.7 8.4 0 3.6-2.9 6.4-6.6 6.4a6.4 6.4 0 0 1-1.2-.1c2-.6 3.6-2.4 3.6-4.7 0-1.9-.9-3.3-2-4.4-.6-.6-1.1-1.2-1.4-2 .9-.3 2.1-1.6 2.9-3.6Z"/></svg>'
 };
 
 let switcher = null;
-let statsToggleBtn = null;
-let statsDrawer = null;
-let statsOpen = false;
-let collapsibleStats = true;
+let isPhone = true;
 let showYear = false;
 let navSlot = null;
 let view = null;
 let mobileTabs = null;
 let observer = null;
 let activeTab = 'habits';
+let swipeStart = null;
+let pressAt = null;
 let month = '';
 let end = 0; // last day shown in the seven-day strip
 let jumpTo = ''; // 'first' or 'last' week after the arrows change month
@@ -236,10 +234,16 @@ function onPointerDown(e) {
   held = false;
   const btn = e.target.closest('button[data-id]');
   if (e.pointerType !== 'touch' || !btn) return;
+  pressAt = { x: e.clientX, y: e.clientY };
   holdTimer = setTimeout(() => { held = subtract(btn); }, 600);
 }
 
 const cancelHold = () => clearTimeout(holdTimer);
+
+/* A finger that travels is swiping or scrolling, not holding. */
+function onPointerMove(e) {
+  if (pressAt && Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 10) cancelHold();
+}
 
 function onContextMenu(e) {
   const btn = e.target.closest('button[data-id]');
@@ -268,75 +272,36 @@ function syncStatsWeek(day) {
   }
 }
 
-function setStatsOpen(open) {
-  statsOpen = Boolean(open);
-  const strip = document.querySelector('.metrics-strip');
-  if (strip) strip.classList.toggle('is-open', statsOpen);
-  if (statsDrawer) {
-    statsDrawer.classList.toggle('is-open', statsOpen);
-    statsDrawer.setAttribute('aria-hidden', String(!statsOpen));
-    statsDrawer.inert = !statsOpen;
-  }
-  if (statsToggleBtn) {
-    statsToggleBtn.setAttribute('aria-expanded', String(statsOpen));
-    const label = statsToggleBtn.querySelector('.stats-toggle-label');
-    if (label) label.textContent = statsOpen ? 'Hide Stats' : 'Stats Report';
-  }
-}
-
 function showCard(index) {
   const grid = document.querySelector('.metrics-grid');
   if (grid) grid.dataset.card = index;
   switcher?.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
 }
 
-function configureStats(useCollapsible) {
+/* Phone shows one stats card with a switcher above it; tablet shows all three. */
+function configureStats(oneAtATime) {
   const strip = document.querySelector('.metrics-strip');
   const grid = document.querySelector('.metrics-grid');
   if (!strip || !grid) return;
 
-  collapsibleStats = Boolean(useCollapsible);
-  if (collapsibleStats) {
-    if (!statsDrawer) {
-      switcher = make('div', 'stat-switch');
-      switcher.setAttribute('role', 'group');
-      switcher.setAttribute('aria-label', 'Choose a stats card');
-      CARDS.forEach((name, i) => {
-        const btn = make('button', '', name);
-        btn.type = 'button';
-        btn.addEventListener('click', () => showCard(i));
-        switcher.append(btn);
-      });
-
-      statsToggleBtn = make('button', 'stats-toggle-btn');
-      statsToggleBtn.type = 'button';
-      statsToggleBtn.innerHTML = ICONS.stats;
-      const toggleLabel = make('span', 'stats-toggle-label', 'Stats Report');
-      statsToggleBtn.append(toggleLabel);
-      statsToggleBtn.insertAdjacentHTML('beforeend', ICONS.chevron);
-      statsToggleBtn.addEventListener('click', () => setStatsOpen(!statsOpen));
-
-      statsDrawer = make('div', 'stats-drawer');
-      const drawerInner = make('div', 'stats-drawer-inner');
-      drawerInner.append(switcher, grid);
-      statsDrawer.append(drawerInner);
-
-      strip.replaceChildren(statsToggleBtn, statsDrawer);
-      setStatsOpen(false);
-      showCard(0);
-    }
-  } else {
-    if (statsDrawer || statsToggleBtn || switcher) {
-      strip.append(grid);
-      strip.classList.remove('is-open');
-      statsToggleBtn?.remove();
-      statsDrawer?.remove();
-      switcher?.remove();
-      statsToggleBtn = statsDrawer = switcher = null;
-      statsOpen = false;
-    }
+  if (!oneAtATime) {
+    switcher?.remove();
+    switcher = null;
     delete grid.dataset.card;
+    return;
   }
+  if (switcher) return;
+  switcher = make('div', 'stat-switch');
+  switcher.setAttribute('role', 'group');
+  switcher.setAttribute('aria-label', 'Choose a stats card');
+  CARDS.forEach((name, i) => {
+    const btn = make('button', '', name);
+    btn.type = 'button';
+    btn.addEventListener('click', () => showCard(i));
+    switcher.append(btn);
+  });
+  strip.prepend(switcher);
+  showCard(0);
 }
 
 function setTab(tab) {
@@ -352,19 +317,24 @@ function setTab(tab) {
   }
 }
 
+/* Phone gets two small page dots; tablet gets labelled tabs. */
 function buildMobileChrome() {
-  // Bottom fixed shuffle panel: Habits & Quests
-  mobileTabs = make('nav', 'mobile-tabs');
+  mobileTabs?.remove();
+  mobileTabs = make('nav', isPhone ? 'page-dots' : 'mobile-tabs');
   mobileTabs.setAttribute('aria-label', 'Switch section');
   [
     ['habits', 'Habits', ICONS.habits],
     ['quests', 'Quests', ICONS.quests]
   ].forEach(([tab, label, icon]) => {
-    const btn = make('button', 'mobile-tab-btn');
+    const btn = make('button', isPhone ? 'page-dot' : 'mobile-tab-btn');
     btn.type = 'button';
     btn.dataset.tab = tab;
-    btn.innerHTML = icon;
-    btn.append(make('span', '', label));
+    if (isPhone) {
+      btn.setAttribute('aria-label', label);
+    } else {
+      btn.innerHTML = icon;
+      btn.append(make('span', '', label));
+    }
     btn.addEventListener('click', () => setTab(tab));
     mobileTabs.append(btn);
   });
@@ -372,19 +342,43 @@ function buildMobileChrome() {
   setTab(activeTab);
 }
 
+/* Swipe left for Quests, right for Habits (phone only). */
+function onSwipeStart(e) {
+  const t = e.touches[0];
+  swipeStart = e.touches.length === 1 && !e.target.closest('input, textarea, select, dialog')
+    ? { x: t.clientX, y: t.clientY, time: Date.now() }
+    : null;
+}
+
+function onSwipeEnd(e) {
+  if (!swipeStart || !isPhone) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeStart.x;
+  const dy = t.clientY - swipeStart.y;
+  const quick = Date.now() - swipeStart.time < 700;
+  swipeStart = null;
+  if (!quick || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const tab = dx < 0 ? 'quests' : 'habits';
+  if (tab !== activeTab) setTab(tab);
+}
+
 export function enable(options = {}) {
-  const nextCollapsible = options.collapsibleStats ?? true;
+  const nextPhone = options.isPhone ?? true;
   const nextShowYear = options.showYear ?? false;
 
   if (view) {
     const yearChanged = showYear !== nextShowYear;
     showYear = nextShowYear;
-    if (collapsibleStats !== nextCollapsible) configureStats(nextCollapsible);
+    if (isPhone !== nextPhone) {
+      isPhone = nextPhone;
+      buildMobileChrome();
+      configureStats(isPhone);
+    }
     if (yearChanged) queueRender();
     return;
   }
 
-  collapsibleStats = nextCollapsible;
+  isPhone = nextPhone;
   showYear = nextShowYear;
   buildMobileChrome();
 
@@ -397,13 +391,18 @@ export function enable(options = {}) {
     panelHead.insertBefore(navSlot, toolbar);
   }
 
-  configureStats(collapsibleStats);
+  configureStats(isPhone);
+
+  const board = document.querySelector('.board');
+  board.addEventListener('touchstart', onSwipeStart, { passive: true });
+  board.addEventListener('touchend', onSwipeEnd, { passive: true });
 
   view = make('div', 'habit-view');
   view.addEventListener('click', onClick);
   view.addEventListener('pointerdown', onPointerDown);
   view.addEventListener('pointerup', cancelHold);
   view.addEventListener('pointercancel', cancelHold);
+  view.addEventListener('pointermove', onPointerMove);
   view.addEventListener('contextmenu', onContextMenu);
   $('matrixWrap').before(view);
 
@@ -427,6 +426,8 @@ export function disable() {
   navSlot?.remove();
   configureStats(false);
   mobileTabs?.remove();
+  document.querySelector('.board')?.removeEventListener('touchstart', onSwipeStart);
+  document.querySelector('.board')?.removeEventListener('touchend', onSwipeEnd);
   view = navSlot = mobileTabs = null;
   const board = document.querySelector('.board');
   if (board) delete board.dataset.tab;
