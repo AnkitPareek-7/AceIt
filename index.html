@@ -58,7 +58,6 @@
         <div class="panel-head">
           <div class="pager matrix-pager">
             <button type="button" class="ctrl-btn start-pager-btn" id="startDateBtn" title="Choose the date you start tracking from" aria-label="Set tracking start date">
-              <small>Start</small>
               <b id="startDateValue">Set</b>
             </button>
             <button type="button" class="ctrl-btn sq-btn" id="prevMonthBtn" title="Previous month ({)" aria-label="Previous month">&larr;</button>
@@ -385,6 +384,7 @@
     <form id="anchorForm" class="dialog-box">
       <h2 id="anchorTitle">Set Tracking Date</h2>
       <p class="dialog-note">Choose a unified start date. Cells before it stay locked and all three metrics count forward from it across every routine.</p>
+      <p id="anchorCurrentInfo" class="dialog-note anchor-current-note" role="status"></p>
       <label class="dialog-field" for="anchorInput">
         Start Date
         <input type="date" id="anchorInput" required />
@@ -470,6 +470,10 @@
         <label class="pref-toggle" for="prefAnimations">
           <span>Animations</span>
           <input type="checkbox" id="prefAnimations" checked />
+        </label>
+        <label class="pref-toggle mobile-only-pref" for="prefStatsToggle">
+          <span>Stats Toggle Button</span>
+          <input type="checkbox" id="prefStatsToggle" />
         </label>
       </div>
       <div class="dialog-actions">

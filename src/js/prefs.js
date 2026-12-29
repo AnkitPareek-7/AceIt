@@ -15,7 +15,8 @@ const defaults = () => ({
   checkboxMissed: 'outline',
   checkboxMark: 'on',
   barStyle: 'glow',
-  buttonStyle: 'glass'
+  buttonStyle: 'glass',
+  mobileStatsToggle: false
 });
 
 function pick(list, value, fallback) {
@@ -36,7 +37,8 @@ function repairPrefs(data) {
     checkboxMissed: pick(FILL_MODES, data.checkboxMissed, 'outline'),
     checkboxMark: pick(MARK_MODES, data.checkboxMark, 'on'),
     barStyle: pick(BAR_STYLES, data.barStyle, 'glow'),
-    buttonStyle: pick(BTN_STYLES, data.buttonStyle, 'glass')
+    buttonStyle: pick(BTN_STYLES, data.buttonStyle, 'glass'),
+    mobileStatsToggle: data.mobileStatsToggle === true
   };
 }
 
@@ -56,9 +58,13 @@ function applyPrefs() {
   root.setAttribute('data-check-mark', prefs.checkboxMark);
   root.setAttribute('data-bar-style', prefs.barStyle);
   root.setAttribute('data-btn-style', prefs.buttonStyle);
+  root.setAttribute('data-mobile-stats-toggle', prefs.mobileStatsToggle ? 'on' : 'off');
 
   const animToggle = $('prefAnimations');
   if (animToggle) animToggle.checked = prefs.animations;
+
+  const statsTogglePref = $('prefStatsToggle');
+  if (statsTogglePref) statsTogglePref.checked = prefs.mobileStatsToggle;
 
   document.querySelectorAll('.theme-opt').forEach((btn) => {
     const active = btn.dataset.themeChoice === prefs.theme;
@@ -107,6 +113,13 @@ export function initPrefs(onThemeChange) {
   if (animToggle) {
     animToggle.addEventListener('change', () => {
       savePrefs({ ...prefs, animations: animToggle.checked });
+    });
+  }
+
+  const statsTogglePref = $('prefStatsToggle');
+  if (statsTogglePref) {
+    statsTogglePref.addEventListener('change', () => {
+      savePrefs({ ...prefs, mobileStatsToggle: statsTogglePref.checked });
     });
   }
 

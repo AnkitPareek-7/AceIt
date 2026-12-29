@@ -21,9 +21,15 @@ let observer = null;
 let activeTab = 'habits';
 let swipeStart = null;
 let statsToggle = null;
-const shortScreen = window.matchMedia('(max-height: 700px)');
+let statsDrawer = null;
+let statsDrawerInner = null;
+let prefObserver = null;
 const narrowScreen = window.matchMedia('(max-width: 1000px)'); // three stats cards don't fit side by side
-const applyStatsLayout = () => configureStats(isPhone || narrowScreen.matches);
+const wantsStatsToggle = () => isPhone && document.documentElement.getAttribute('data-mobile-stats-toggle') === 'on';
+const applyStatsLayout = () => {
+  configureStats(isPhone || narrowScreen.matches);
+  applyStatsTogglePref();
+};
 let pressAt = null;
 let month = '';
 let end = 0; // last day shown in the seven-day strip
@@ -31,6 +37,7 @@ let jumpTo = ''; // 'first' or 'last' week after the arrows change month
 let frame = 0;
 let holdTimer = 0;
 let held = false;
+const activeChipAnims = new Map();
 
 const make = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -61,6 +68,29 @@ function proxy(source, cls, name, dayLabel) {
   const value = isCheck ? '' : source.textContent.trim();
   if (isCheck) btn.setAttribute('aria-pressed', String(done));
   btn.setAttribute('aria-label', `${name}, ${dayLabel}: ${value || (done ? 'done' : 'not done')}`);
+
+  const animKey = `${source.dataset.id}|${source.dataset.key}`;
+  const now = Date.now();
+  const srcCls = source.classList.contains('celebrate')
+    ? 'celebrate'
+    : source.classList.contains('uncheck-glow')
+      ? 'uncheck-glow'
+      : '';
+  let entry = activeChipAnims.get(animKey);
+  if (srcCls && (!entry || entry.cls !== srcCls || now - entry.startedAt >= 560)) {
+    entry = { cls: srcCls, startedAt: now };
+    activeChipAnims.set(animKey, entry);
+  }
+  if (entry) {
+    const elapsed = now - entry.startedAt;
+    const duration = entry.cls === 'celebrate' ? 540 : 460;
+    if (elapsed < duration) {
+      btn.classList.add(entry.cls);
+      btn.style.animationDelay = `-${elapsed}ms`;
+    } else {
+      activeChipAnims.delete(animKey);
+    }
+  }
   return { btn, value, done, isCheck };
 }
 
@@ -105,8 +135,8 @@ function render() {
   const startCleaned = startRaw.replace(/^Start:\s*/i, '').trim();
   const startShort = startCleaned ? startCleaned.replace(/,\s*\d{4}$/, '').trim() : 'Set';
   startBtn.setAttribute('title', startCleaned ? `Tracking start date: ${startCleaned}` : 'Choose the date you start tracking from');
-  startBtn.setAttribute('aria-label', startCleaned ? `Start date ${startCleaned}` : 'Set tracking start date');
-  startBtn.append(make('small', '', 'Start'), make('b', '', startShort));
+  startBtn.setAttribute('aria-label', startCleaned ? `Current tracking from ${startCleaned}` : 'Set tracking start date');
+  startBtn.append(make('b', '', startShort));
   prev.setAttribute('aria-label', 'Previous week');
   next.setAttribute('aria-label', 'Next week');
   todayBtn.setAttribute('aria-label', 'Jump to current week');
@@ -219,6 +249,9 @@ function onClick(e) {
     queueRender();
     return;
   }
+  if (btn.dataset.id && btn.dataset.key) {
+    activeChipAnims.delete(`${btn.dataset.id}|${btn.dataset.key}`);
+  }
   sourceFor(btn)?.click();
   queueRender();
 }
@@ -227,6 +260,9 @@ function onClick(e) {
 function subtract(btn) {
   const source = sourceFor(btn);
   if (source?.dataset.kind !== 'count') return false;
+  if (btn.dataset.id && btn.dataset.key) {
+    activeChipAnims.delete(`${btn.dataset.id}|${btn.dataset.key}`);
+  }
   source.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
   queueRender();
   return true;
@@ -287,10 +323,9 @@ function configureStats(oneAtATime) {
   if (!strip || !grid) return;
 
   if (!oneAtATime) {
+    teardownStatsToggle();
     switcher?.remove();
-    statsToggle?.remove();
-    switcher = statsToggle = null;
-    setStatsOpen(false);
+    switcher = null;
     delete grid.dataset.card;
     return;
   }
@@ -304,24 +339,53 @@ function configureStats(oneAtATime) {
     btn.addEventListener('click', () => showCard(i));
     switcher.append(btn);
   });
-  statsToggle = make('button', 'stats-toggle');
-  statsToggle.type = 'button';
-  statsToggle.addEventListener('click', () => setStatsOpen(statsToggle.getAttribute('aria-expanded') !== 'true'));
-  strip.prepend(statsToggle, switcher);
+  strip.prepend(switcher);
   showCard(0);
-  applyScreenHeight();
 }
 
 function setStatsOpen(open) {
-  document.querySelector('.matrix-panel')?.classList.toggle('is-stats-open', open);
+  const panel = document.querySelector('.matrix-panel');
+  panel?.classList.toggle('is-stats-open', open);
+  if (statsDrawer) statsDrawer.setAttribute('aria-hidden', String(!open));
   if (!statsToggle) return;
   statsToggle.setAttribute('aria-expanded', String(open));
   statsToggle.textContent = open ? 'Hide stats ▴' : 'Show stats ▾';
 }
 
-/* Stats stay on screen, except on short screens where they fold away. */
-function applyScreenHeight() {
-  document.querySelector('.matrix-panel')?.classList.toggle('is-short', Boolean(statsToggle) && isPhone && shortScreen.matches);
+function teardownStatsToggle() {
+  const strip = document.querySelector('.metrics-strip');
+  const grid = document.querySelector('.metrics-grid');
+  document.querySelector('.matrix-panel')?.classList.remove('has-stats-toggle', 'is-stats-open');
+  if (statsDrawer && strip) {
+    if (switcher) strip.prepend(switcher);
+    if (grid) strip.append(grid);
+    statsDrawer.remove();
+  }
+  statsToggle?.remove();
+  statsToggle = statsDrawer = statsDrawerInner = null;
+}
+
+/* Stats stay fixed on screen by default; mobile users can opt into the collapsible toggle inside Style. */
+function applyStatsTogglePref() {
+  const strip = document.querySelector('.metrics-strip');
+  const grid = document.querySelector('.metrics-grid');
+  if (!strip || !grid || !switcher || !wantsStatsToggle()) {
+    teardownStatsToggle();
+    return;
+  }
+  if (statsToggle) return;
+
+  statsToggle = make('button', 'stats-toggle');
+  statsToggle.type = 'button';
+  statsToggle.addEventListener('click', () => setStatsOpen(statsToggle.getAttribute('aria-expanded') !== 'true'));
+
+  statsDrawer = make('div', 'stats-drawer');
+  statsDrawerInner = make('div', 'stats-drawer-inner');
+  statsDrawerInner.append(switcher, grid);
+  statsDrawer.append(statsDrawerInner);
+  strip.append(statsToggle, statsDrawer);
+
+  document.querySelector('.matrix-panel')?.classList.add('has-stats-toggle');
   setStatsOpen(false);
 }
 
@@ -436,12 +500,14 @@ export function enable(options = {}) {
   applyStatsLayout();
   narrowScreen.addEventListener('change', applyStatsLayout);
 
+  prefObserver = new MutationObserver(applyStatsTogglePref);
+  prefObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mobile-stats-toggle'] });
+
   const board = document.querySelector('.board');
   board.addEventListener('touchstart', onSwipeStart, { passive: true });
   board.addEventListener('touchmove', onSwipeMove, { passive: true });
   board.addEventListener('touchend', onSwipeEnd, { passive: true });
   board.addEventListener('touchcancel', onSwipeEnd, { passive: true });
-  shortScreen.addEventListener('change', applyScreenHeight);
 
   view = make('div', 'habit-view');
   view.addEventListener('click', onClick);
@@ -472,12 +538,14 @@ export function disable() {
   navSlot?.remove();
   configureStats(false);
   mobileTabs?.remove();
+  prefObserver?.disconnect();
+  prefObserver = null;
   document.querySelector('.board')?.removeEventListener('touchstart', onSwipeStart);
   document.querySelector('.board')?.removeEventListener('touchmove', onSwipeMove);
   document.querySelector('.board')?.removeEventListener('touchend', onSwipeEnd);
   document.querySelector('.board')?.removeEventListener('touchcancel', onSwipeEnd);
-  shortScreen.removeEventListener('change', applyScreenHeight);
   narrowScreen.removeEventListener('change', applyStatsLayout);
+  activeChipAnims.clear();
   endDrag();
   view = navSlot = mobileTabs = null;
   const board = document.querySelector('.board');

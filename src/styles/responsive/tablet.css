@@ -33,9 +33,19 @@ html[data-btn-style] .header-options-inner > .icon-btn {
   font-size: 9.5px;
 }
 
-/* Slightly roomier board & fixed bottom tab bar */
+/* Roomier board & fixed bottom tab bar */
 .board {
-  padding: 10px 14px;
+  padding: 10px 10px;
+}
+.matrix-panel > .matrix-stage,
+.matrix-panel > .metrics-strip,
+.queue-panel > .focus-mode-bar,
+.queue-panel > .focus-carry-bar,
+.queue-panel > .entry-form,
+.queue-panel > .queue-scroll,
+.queue-panel > .summary-block {
+  margin-left: 12px;
+  margin-right: 12px;
 }
 .mobile-tabs {
   padding: 6px 16px calc(8px + env(safe-area-inset-bottom));
@@ -71,13 +81,16 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn {
   height: 28px;
 }
 .week-nav .start-nav-btn {
+  min-width: 58px;
   padding: 0 9px;
-  gap: 1px;
 }
-.week-nav .start-nav-btn small { font-size: 7px; }
-.week-nav .start-nav-btn b { font-size: 9.5px; }
+.week-nav .start-nav-btn b { font-size: 9.5px; color: var(--emerald); }
 .week-nav .sq-btn { width: 30px; font-size: 12px; }
-.week-nav .today-btn { padding: 0 10px; font-size: 8.5px; }
+.week-nav .today-btn {
+  min-width: 58px;
+  padding: 0 11px;
+  font-size: 9.5px;
+}
 
 .matrix-panel .toolbar { gap: 5px; }
 html .matrix-panel .toolbar > button,
@@ -89,10 +102,28 @@ html[data-btn-style] .matrix-panel .toolbar > button {
   border-radius: 8px;
 }
 
-/* As many habit cards per row as fit at a comfortable width, so they never stretch */
+/* Strictly one wide habit row on tablet with generous horizontal sizing */
 .habit-view {
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+.habit-card {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 11px;
+}
+.habit-head {
+  margin-bottom: 5px;
+}
+.habit-text h3 {
+  font-size: 14px;
+}
+.habit-view .day-strip {
+  gap: 7px;
+}
+.habit-view .day-chip {
+  height: 38px;
+  border-radius: 8px;
 }
 
 /* Stats always visible side by side on tablet (no Show/Hide Stats button) */
@@ -107,8 +138,11 @@ html[data-btn-style] .matrix-panel .toolbar > button {
 .board .metrics-grid > .metric-card {
   grid-area: auto;
   visibility: visible;
-  padding: 10px 12px;
-  gap: 5px;
+  padding: 12px 13px;
+  gap: 12px;
+}
+.board .chart {
+  padding-top: 24px;
 }
 .board .bars {
   height: clamp(100px, 13dvh, 150px);

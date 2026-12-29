@@ -146,9 +146,15 @@ function renderAnchorNote() {
   if (startVal) {
     startVal.textContent = anchorDate ? longDate(anchorDate).replace(/,\s*\d{4}$/, '').trim() : 'Set';
   }
+  const currentInfo = $('anchorCurrentInfo');
+  if (currentInfo) {
+    currentInfo.textContent = anchorDate
+      ? `Current tracking from ${longDate(anchorDate)}.`
+      : 'No tracking start date set yet.';
+  }
   if (startBtn) {
     startBtn.title = anchorDate ? `Tracking start date: ${longDate(anchorDate)}` : 'Choose the date you start tracking from';
-    startBtn.setAttribute('aria-label', anchorDate ? `Start date ${longDate(anchorDate)}` : 'Set tracking start date');
+    startBtn.setAttribute('aria-label', anchorDate ? `Current tracking from ${longDate(anchorDate)}` : 'Set tracking start date');
   }
   const stepText = $('emptyTrackStatus');
   if (stepText) {
@@ -768,6 +774,12 @@ export function initRoutines() {
   const openTrackDialog = () => {
     $('anchorInput').value = anchorDate || keyOf(todayDate());
     $('anchorReset').hidden = !anchorDate;
+    const currentInfo = $('anchorCurrentInfo');
+    if (currentInfo) {
+      currentInfo.textContent = anchorDate
+        ? `Current tracking from ${longDate(anchorDate)}.`
+        : 'No tracking start date set yet.';
+    }
     anchorDialog.showModal();
   };
 

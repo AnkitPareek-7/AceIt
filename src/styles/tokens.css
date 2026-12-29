@@ -6,6 +6,7 @@
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-body: 'JetBrains Mono', monospace;
   --font-mono: 'JetBrains Mono', monospace;
+  --font-habit: var(--font-display);
 
   --canvas: #080a09;
   --surface: #0d100f;
@@ -124,16 +125,9 @@ html[data-theme="prism"] {
   --radius-panel: 16px;
   --radius-ui: 10px;
   --shadow-panel:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -0.5px 0 color-mix(in srgb, var(--emerald) 40%, transparent),
-    0 9px 22px -14px color-mix(in srgb, var(--emerald) 40%, transparent),
-    0 0 16px -10px color-mix(in srgb, var(--emerald) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 14px 30px -18px rgba(0, 0, 0, 0.56);
   --shadow-modal:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1.5px 0 color-mix(in srgb, var(--emerald) 58%, transparent),
-    inset 0 -5px 12px -9px color-mix(in srgb, var(--emerald) 30%, transparent),
-    0 12px 28px -14px color-mix(in srgb, var(--emerald) 38%, transparent),
-    0 0 20px -10px color-mix(in srgb, var(--emerald) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 20px 48px -18px rgba(0, 0, 0, 0.68);
 }

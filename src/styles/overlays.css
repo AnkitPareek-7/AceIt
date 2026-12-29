@@ -632,15 +632,20 @@
 html[data-theme="prism"] .dialog {
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-top-color: rgba(255, 255, 255, 0.24);
-  border-bottom-color: color-mix(in srgb, var(--emerald) 52%, rgba(255, 255, 255, 0.12));
+  border-bottom-color: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
 }
 html[data-theme="prism"] .toast {
   border-color: rgba(255, 255, 255, 0.16);
-  border-bottom-color: color-mix(in srgb, var(--emerald) 52%, rgba(255, 255, 255, 0.12));
+  border-bottom-color: rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
+}
+.anchor-current-note {
+  color: var(--emerald);
+  font-weight: 600;
+  margin-top: -6px;
 }
 html[data-theme="prism"] .accent-slot,
 html[data-theme="prism"] .accent-custom,
