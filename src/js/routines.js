@@ -141,6 +141,15 @@ function renderAnchorNote() {
     note.hidden = false;
     note.textContent = `Start: ${longDate(anchorDate)}`;
   }
+  const startBtn = $('startDateBtn');
+  const startVal = $('startDateValue');
+  if (startVal) {
+    startVal.textContent = anchorDate ? longDate(anchorDate).replace(/,\s*\d{4}$/, '').trim() : 'Set';
+  }
+  if (startBtn) {
+    startBtn.title = anchorDate ? `Tracking start date: ${longDate(anchorDate)}` : 'Choose the date you start tracking from';
+    startBtn.setAttribute('aria-label', anchorDate ? `Start date ${longDate(anchorDate)}` : 'Set tracking start date');
+  }
   const stepText = $('emptyTrackStatus');
   if (stepText) {
     stepText.textContent = anchorDate ? `Start: ${longDate(anchorDate)}` : 'Set your tracking day';
@@ -788,6 +797,7 @@ export function initRoutines() {
   });
 
   $('anchorBtn').addEventListener('click', openTrackDialog);
+  $('startDateBtn')?.addEventListener('click', openTrackDialog);
   $('emptyTrackBtn').addEventListener('click', openTrackDialog);
   $('anchorCancel').addEventListener('click', () => anchorDialog.close());
   $('anchorNow').addEventListener('click', () => { $('anchorInput').value = keyOf(todayDate()); });

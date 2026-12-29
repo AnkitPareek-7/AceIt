@@ -6,6 +6,12 @@
   --row-h: 30px;
 }
 
+@media (min-width: 1161px) {
+  :root {
+    --row-h: 38px;
+  }
+}
+
 .timeline-note {
   flex: none;
   margin: 0;
@@ -754,9 +760,24 @@ td.uncheck-glow::after {
 
 .metric-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+}
+
+.metric-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
+}
+
+.metric-title-sep {
+  flex: none;
+  width: 1px;
+  height: 10px;
+  background: var(--rule-hover);
 }
 
 .metric-copy { min-width: 0; }
@@ -782,21 +803,24 @@ td.uncheck-glow::after {
 }
 
 .cycle-pager {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 3px;
+  margin-left: 2px;
 }
 
 .cycle-label {
-  flex: 1;
-  text-align: center;
+  flex: none;
+  border: 0;
+  background: none;
+  padding: 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .chart {
@@ -835,13 +859,13 @@ td.uncheck-glow::after {
   border-bottom: 1px solid var(--rule);
 }
 
-/* Slim Minimal Phosphor Pillars with smooth rise & glow sweep */
+/* Phosphor Pillars with smooth rise & glow sweep (slightly thicker for readability) */
 .bar {
   position: relative;
   flex: 1;
-  max-width: 14px;
-  min-width: 5px;
-  border-radius: 1.5px 1.5px 0 0;
+  max-width: 22px;
+  min-width: 8px;
+  border-radius: 2.5px 2.5px 0 0;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--bc, var(--emerald)) 86%, transparent) 0%,

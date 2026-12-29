@@ -1,16 +1,10 @@
-/* Phone only: top menu + info button, fixed bottom Habits/Quests tabs,
-   habit cards instead of the month grid, and one stats card at a time.
-   The month table stays in the page (hidden). Cards read from it and forward taps to it,
-   so saving, streaks and sync keep working exactly as on desktop. */
+/* Phone only: fixed bottom Habits/Quests tabs, habit cards instead of the month grid,
+   and one collapsible stats card at a time. The month table stays in the page (hidden).
+   Cards read from it and forward taps to it, so saving, streaks and sync keep working. */
 const CARDS = ['Week', 'Month', 'Consistency'];
 const $ = (id) => document.getElementById(id);
 
 const ICONS = {
-  info: '<svg height="16" width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01"/></svg>',
-  menu: '<svg height="16" width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
-  account: '<svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
-  export: '<svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-  github: '<svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>',
   habits: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2 2 5-5"/></svg>',
   quests: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6l1 1 2-2"/><path d="M4 12l1 1 2-2"/><circle cx="5.5" cy="18" r="1"/></svg>',
   stats: '<svg height="13" width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="15"/></svg>',
@@ -22,14 +16,12 @@ let switcher = null;
 let statsToggleBtn = null;
 let statsDrawer = null;
 let statsOpen = false;
+let collapsibleStats = true;
+let showYear = false;
+let navSlot = null;
 let view = null;
-let mobileActions = null;
-let mobileMenu = null;
-let mobileMenuBtn = null;
 let mobileTabs = null;
-let mobileGuideNote = null;
 let observer = null;
-let headerObserver = null;
 let activeTab = 'habits';
 let month = '';
 let end = 0; // last day shown in the seven-day strip
@@ -75,6 +67,7 @@ function render() {
   if (!view) return;
   const wrap = $('matrixWrap');
   view.hidden = wrap.hidden;
+  if (navSlot) navSlot.hidden = wrap.hidden;
   if (wrap.hidden) return;
 
   const heads = days();
@@ -97,19 +90,28 @@ function render() {
   const focused = view.contains(document.activeElement) ? { ...document.activeElement.dataset, cls: document.activeElement.classList[0] } : null;
 
   const nav = make('div', 'week-nav');
+  const startBtn = make('button', 'ctrl-btn start-nav-btn');
   const prev = make('button', 'ctrl-btn sq-btn', '←');
   const next = make('button', 'ctrl-btn sq-btn', '→');
   const todayBtn = make('button', 'ctrl-btn today-btn', 'Today');
-  prev.type = next.type = todayBtn.type = 'button';
+  startBtn.type = prev.type = next.type = todayBtn.type = 'button';
+  startBtn.dataset.anchor = '1';
   prev.dataset.step = '-1';
   next.dataset.step = '1';
   todayBtn.dataset.today = '1';
+  const startRaw = $('anchorNote')?.textContent?.trim() ?? '';
+  const startCleaned = startRaw.replace(/^Start:\s*/i, '').trim();
+  const startShort = startCleaned ? startCleaned.replace(/,\s*\d{4}$/, '').trim() : 'Set';
+  startBtn.setAttribute('title', startCleaned ? `Tracking start date: ${startCleaned}` : 'Choose the date you start tracking from');
+  startBtn.setAttribute('aria-label', startCleaned ? `Start date ${startCleaned}` : 'Set tracking start date');
+  startBtn.append(make('small', '', 'Start'), make('b', '', startShort));
   prev.setAttribute('aria-label', 'Previous week');
   next.setAttribute('aria-label', 'Next week');
   todayBtn.setAttribute('aria-label', 'Jump to current week');
   next.disabled = !!today && end >= today;
-  const navLabel = make('span', 'week-nav-label', `${monShort} ${start}–${end}${year ? ` ${year}` : ''}`);
-  nav.append(prev, navLabel, next, todayBtn);
+  const navLabel = make('span', 'week-nav-label', `${monShort} ${start}–${end}${showYear && year ? ` ${year}` : ''}`);
+  nav.append(startBtn, prev, navLabel, next, todayBtn);
+  if (navSlot) navSlot.replaceChildren(nav);
 
   const names = $('routineNames').querySelectorAll('tr.r-row');
   const rows = $('matrixTable').querySelectorAll('tr.r-row');
@@ -178,7 +180,7 @@ function render() {
     return card;
   });
 
-  view.replaceChildren(nav, ...cards);
+  view.replaceChildren(...cards);
   syncStatsWeek(end);
   if (focused?.cls) view.querySelector(`.${focused.cls}[data-id="${focused.id}"][data-key="${focused.key}"]`)?.focus({ preventScroll: true });
 }
@@ -205,6 +207,7 @@ function onClick(e) {
   const btn = e.target.closest('button');
   if (!btn) return;
   if (held) { held = false; return; }
+  if (btn.dataset.anchor) { $('anchorBtn')?.click(); return; }
   if (btn.dataset.step) { step(Number(btn.dataset.step)); return; }
   if (btn.dataset.today) {
     if (!todayNumber()) {
@@ -282,8 +285,58 @@ function setStatsOpen(open) {
 }
 
 function showCard(index) {
-  document.querySelector('.metrics-grid').dataset.card = index;
-  switcher.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+  const grid = document.querySelector('.metrics-grid');
+  if (grid) grid.dataset.card = index;
+  switcher?.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+}
+
+function configureStats(useCollapsible) {
+  const strip = document.querySelector('.metrics-strip');
+  const grid = document.querySelector('.metrics-grid');
+  if (!strip || !grid) return;
+
+  collapsibleStats = Boolean(useCollapsible);
+  if (collapsibleStats) {
+    if (!statsDrawer) {
+      switcher = make('div', 'stat-switch');
+      switcher.setAttribute('role', 'group');
+      switcher.setAttribute('aria-label', 'Choose a stats card');
+      CARDS.forEach((name, i) => {
+        const btn = make('button', '', name);
+        btn.type = 'button';
+        btn.addEventListener('click', () => showCard(i));
+        switcher.append(btn);
+      });
+
+      statsToggleBtn = make('button', 'stats-toggle-btn');
+      statsToggleBtn.type = 'button';
+      statsToggleBtn.innerHTML = ICONS.stats;
+      const toggleLabel = make('span', 'stats-toggle-label', 'Stats Report');
+      statsToggleBtn.append(toggleLabel);
+      statsToggleBtn.insertAdjacentHTML('beforeend', ICONS.chevron);
+      statsToggleBtn.addEventListener('click', () => setStatsOpen(!statsOpen));
+
+      statsDrawer = make('div', 'stats-drawer');
+      const drawerInner = make('div', 'stats-drawer-inner');
+      drawerInner.append(switcher, grid);
+      statsDrawer.append(drawerInner);
+
+      strip.replaceChildren(statsToggleBtn, statsDrawer);
+      setStatsOpen(false);
+      showCard(0);
+    }
+  } else {
+    if (statsDrawer || statsToggleBtn || switcher) {
+      strip.append(grid);
+      strip.classList.remove('is-open');
+      statsToggleBtn?.remove();
+      statsDrawer?.remove();
+      switcher?.remove();
+      statsToggleBtn = statsDrawer = switcher = null;
+      statsOpen = false;
+    }
+    delete grid.dataset.card;
+  }
 }
 
 function setTab(tab) {
@@ -299,138 +352,7 @@ function setTab(tab) {
   }
 }
 
-function setMenuOpen(open) {
-  if (!mobileMenu || !mobileMenuBtn) return;
-  mobileMenu.hidden = !open;
-  mobileMenuBtn.setAttribute('aria-expanded', String(open));
-}
-
-function syncMobileMenu() {
-  if (!mobileMenu) return;
-  const accountText = mobileMenu.querySelector('[data-menu-label="account"]');
-  if (accountText && $('accountLabel')) {
-    const label = $('accountLabel').textContent.trim();
-    accountText.textContent = label === 'Synced' ? 'Account (Synced)' : 'Account';
-  }
-  const swatch = mobileMenu.querySelector('.mobile-menu-swatch');
-  if (swatch && $('colorBtnSwatch')) {
-    swatch.style.background = $('colorBtnSwatch').style.background || 'var(--emerald)';
-  }
-  const exportItem = mobileMenu.querySelector('[data-menu-action="export"]');
-  if (exportItem && $('dataBtn')) {
-    exportItem.hidden = $('dataBtn').style.display === 'none';
-  }
-}
-
-function onDocumentClick(e) {
-  if (!mobileMenu || mobileMenu.hidden) return;
-  if (mobileActions && mobileActions.contains(e.target)) return;
-  setMenuOpen(false);
-}
-
-function onDocumentKeydown(e) {
-  if (e.key === 'Escape' && mobileMenu && !mobileMenu.hidden) {
-    setMenuOpen(false);
-    mobileMenuBtn?.focus();
-  }
-}
-
 function buildMobileChrome() {
-  // Top-right actions: Info icon + three-line option menu (Account, Style, Export, GitHub)
-  mobileActions = make('div', 'mobile-actions');
-
-  const infoBtn = make('button', 'icon-btn icon-only mobile-info-btn');
-  infoBtn.type = 'button';
-  infoBtn.title = 'Info & Guide';
-  infoBtn.setAttribute('aria-label', 'Info and guide');
-  infoBtn.setAttribute('aria-haspopup', 'dialog');
-  infoBtn.innerHTML = ICONS.info;
-  infoBtn.addEventListener('click', () => {
-    setMenuOpen(false);
-    $('guideBtn')?.click();
-  });
-
-  mobileMenuBtn = make('button', 'icon-btn icon-only mobile-menu-btn');
-  mobileMenuBtn.type = 'button';
-  mobileMenuBtn.title = 'Options';
-  mobileMenuBtn.setAttribute('aria-label', 'Open menu options');
-  mobileMenuBtn.setAttribute('aria-haspopup', 'menu');
-  mobileMenuBtn.setAttribute('aria-expanded', 'false');
-  mobileMenuBtn.innerHTML = ICONS.menu;
-  mobileMenuBtn.addEventListener('click', () => {
-    syncMobileMenu();
-    setMenuOpen(mobileMenu.hidden);
-  });
-
-  mobileMenu = make('div', 'mobile-menu');
-  mobileMenu.setAttribute('role', 'menu');
-  mobileMenu.hidden = true;
-
-  const addMenuButton = (action, label, iconHtml, targetId) => {
-    const item = make('button', 'mobile-menu-item');
-    item.type = 'button';
-    item.setAttribute('role', 'menuitem');
-    item.dataset.menuAction = action;
-    item.innerHTML = iconHtml;
-    const text = make('span', '', label);
-    text.dataset.menuLabel = action;
-    item.append(text);
-    item.addEventListener('click', () => {
-      setMenuOpen(false);
-      $(targetId)?.click();
-    });
-    mobileMenu.append(item);
-  };
-
-  addMenuButton('account', 'Account', ICONS.account, 'accountBtn');
-  addMenuButton('style', 'Style', '<span class="btn-swatch mobile-menu-swatch" aria-hidden="true"></span>', 'colorBtn');
-  addMenuButton('export', 'Export', ICONS.export, 'dataBtn');
-
-  const githubLink = document.createElement('a');
-  githubLink.className = 'mobile-menu-item';
-  githubLink.setAttribute('role', 'menuitem');
-  githubLink.href = 'https://github.com/AnkitPareek-7';
-  githubLink.target = '_blank';
-  githubLink.rel = 'noopener';
-  githubLink.innerHTML = ICONS.github;
-  githubLink.append(make('span', '', 'GitHub'));
-  githubLink.addEventListener('click', () => setMenuOpen(false));
-  mobileMenu.append(githubLink);
-
-  mobileActions.append(infoBtn, mobileMenuBtn, mobileMenu);
-  document.querySelector('.masthead')?.append(mobileActions);
-
-  // Sync Account status, accent swatch & Export visibility into the mobile menu
-  syncMobileMenu();
-  headerObserver = new MutationObserver(syncMobileMenu);
-  if ($('accountLabel')) headerObserver.observe($('accountLabel'), { childList: true, characterData: true, subtree: true });
-  if ($('colorBtnSwatch')) headerObserver.observe($('colorBtnSwatch'), { attributes: true, attributeFilter: ['style'] });
-  if ($('dataBtn')) headerObserver.observe($('dataBtn'), { attributes: true, attributeFilter: ['style'] });
-
-  document.addEventListener('click', onDocumentClick);
-  document.addEventListener('keydown', onDocumentKeydown);
-
-  // Mention menu options inside the Info/Guide dialog on mobile
-  const guideBody = document.querySelector('#guideDialog .guide-body');
-  if (guideBody) {
-    mobileGuideNote = make('div', 'mobile-guide-options');
-    const heading = make('h3', '', 'Menu Options');
-    const list = make('ul');
-    [
-      ['Account', 'sign in to sync your habits and quests across devices.'],
-      ['Style', 'switch themes (Dark, Ace), pick asset colors, bar & button styles, and animations.'],
-      ['Export', 'back up or restore your data as JSON, or export routines to CSV (available when signed out).'],
-      ['GitHub', 'open the project author\'s GitHub profile.']
-    ].forEach(([name, desc]) => {
-      const li = make('li');
-      const strong = make('strong', '', name);
-      li.append(strong, `: ${desc}`);
-      list.append(li);
-    });
-    mobileGuideNote.append(heading, list);
-    guideBody.prepend(mobileGuideNote);
-  }
-
   // Bottom fixed shuffle panel: Habits & Quests
   mobileTabs = make('nav', 'mobile-tabs');
   mobileTabs.setAttribute('aria-label', 'Switch section');
@@ -450,39 +372,32 @@ function buildMobileChrome() {
   setTab(activeTab);
 }
 
-export function enable() {
-  if (view) return;
+export function enable(options = {}) {
+  const nextCollapsible = options.collapsibleStats ?? true;
+  const nextShowYear = options.showYear ?? false;
+
+  if (view) {
+    const yearChanged = showYear !== nextShowYear;
+    showYear = nextShowYear;
+    if (collapsibleStats !== nextCollapsible) configureStats(nextCollapsible);
+    if (yearChanged) queueRender();
+    return;
+  }
+
+  collapsibleStats = nextCollapsible;
+  showYear = nextShowYear;
   buildMobileChrome();
 
-  const strip = document.querySelector('.metrics-strip');
-  const grid = document.querySelector('.metrics-grid');
+  // Put Start | ← week → | Today inside the fixed Habits panel header alongside symbol buttons
+  const panelHead = document.querySelector('.matrix-panel .panel-head');
+  const toolbar = panelHead?.querySelector('.toolbar');
+  if (panelHead && toolbar) {
+    navSlot = make('div', 'week-nav-slot');
+    navSlot.addEventListener('click', onClick);
+    panelHead.insertBefore(navSlot, toolbar);
+  }
 
-  switcher = make('div', 'stat-switch');
-  switcher.setAttribute('role', 'group');
-  switcher.setAttribute('aria-label', 'Choose a stats card');
-  CARDS.forEach((name, i) => {
-    const btn = make('button', '', name);
-    btn.type = 'button';
-    btn.addEventListener('click', () => showCard(i));
-    switcher.append(btn);
-  });
-
-  statsToggleBtn = make('button', 'stats-toggle-btn');
-  statsToggleBtn.type = 'button';
-  statsToggleBtn.innerHTML = ICONS.stats;
-  const toggleLabel = make('span', 'stats-toggle-label', 'Stats Report');
-  statsToggleBtn.append(toggleLabel);
-  statsToggleBtn.insertAdjacentHTML('beforeend', ICONS.chevron);
-  statsToggleBtn.addEventListener('click', () => setStatsOpen(!statsOpen));
-
-  statsDrawer = make('div', 'stats-drawer');
-  const drawerInner = make('div', 'stats-drawer-inner');
-  drawerInner.append(switcher, grid);
-  statsDrawer.append(drawerInner);
-
-  strip.replaceChildren(statsToggleBtn, statsDrawer);
-  setStatsOpen(false);
-  showCard(0);
+  configureStats(collapsibleStats);
 
   view = make('div', 'habit-view');
   view.addEventListener('click', onClick);
@@ -494,8 +409,9 @@ export function enable() {
 
   // Redraw whenever the hidden table changes: taps, month changes, sync, undo.
   observer = new MutationObserver(queueRender);
-  ['routineNames', 'matrixTable', 'routineProgress', 'matrixWrap'].forEach((id) => {
-    observer.observe($(id), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-num', 'data-streak', 'disabled'] });
+  ['routineNames', 'matrixTable', 'routineProgress', 'matrixWrap', 'anchorNote'].forEach((id) => {
+    const el = $(id);
+    if (el) observer.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-num', 'data-streak', 'disabled'] });
   });
   $('matrixTable').addEventListener('change', queueRender);
   month = '';
@@ -506,26 +422,12 @@ export function disable() {
   if (!view) return;
   cancelHold();
   observer.disconnect();
-  headerObserver?.disconnect();
-  document.removeEventListener('click', onDocumentClick);
-  document.removeEventListener('keydown', onDocumentKeydown);
   $('matrixTable').removeEventListener('change', queueRender);
   view.remove();
-  const strip = document.querySelector('.metrics-strip');
-  const grid = document.querySelector('.metrics-grid');
-  if (strip && grid) {
-    strip.append(grid);
-    strip.classList.remove('is-open');
-  }
-  statsToggleBtn?.remove();
-  statsDrawer?.remove();
-  switcher?.remove();
-  mobileActions?.remove();
+  navSlot?.remove();
+  configureStats(false);
   mobileTabs?.remove();
-  mobileGuideNote?.remove();
-  view = switcher = statsToggleBtn = statsDrawer = mobileActions = mobileMenu = mobileMenuBtn = mobileTabs = mobileGuideNote = headerObserver = null;
-  statsOpen = false;
-  delete document.querySelector('.metrics-grid').dataset.card;
+  view = navSlot = mobileTabs = null;
   const board = document.querySelector('.board');
   if (board) delete board.dataset.tab;
 }

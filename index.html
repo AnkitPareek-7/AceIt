@@ -19,37 +19,48 @@
 </head>
 <body>
   <div class="shell">
-    <header class="masthead">
+    <header class="masthead" id="masthead">
       <div class="masthead-left">
         <h1 class="wordmark">AceIt</h1>
       </div>
       <div class="masthead-right">
-        <button type="button" class="icon-btn" id="accountBtn" title="Account & sync" aria-label="Account and sync" aria-haspopup="dialog">
-          <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-          <span id="accountLabel">Sign in</span>
+        <div class="header-options-panel" id="headerOptionsPanel" aria-hidden="true" inert>
+          <div class="header-options-inner">
+            <button type="button" class="icon-btn" id="accountBtn" title="Account & sync" aria-label="Account and sync" aria-haspopup="dialog">
+              <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span id="accountLabel">Sign in</span>
+            </button>
+            <button type="button" class="icon-btn" id="colorBtn" title="Style & display" aria-label="Style and display" aria-haspopup="dialog">
+              <span class="btn-swatch" id="colorBtnSwatch" aria-hidden="true"></span>
+              <span>Style</span>
+            </button>
+            <button type="button" class="icon-btn" id="dataBtn" title="Export & import data" aria-label="Data backup and export" aria-haspopup="dialog">
+              <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Data</span>
+            </button>
+            <a class="icon-btn" href="https://github.com/AnkitPareek-7" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+              <svg height="14" width="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              <span>GitHub</span>
+            </a>
+          </div>
+        </div>
+        <button type="button" class="icon-btn icon-only options-toggle-btn" id="optionsToggleBtn" title="Options" aria-label="Toggle options panel" aria-controls="headerOptionsPanel" aria-expanded="false">
+          <svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="colorBtn" title="Style & display" aria-label="Style and display" aria-haspopup="dialog">
-          <span class="btn-swatch" id="colorBtnSwatch" aria-hidden="true"></span>
-          <span>Style</span>
-        </button>
-        <button type="button" class="icon-btn" id="dataBtn" title="Export & import data" aria-label="Data backup and export" aria-haspopup="dialog">
-          <svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Data</span>
-        </button>
-        <button type="button" class="icon-btn" id="guideBtn" title="Guide & shortcuts" aria-label="Guide" aria-haspopup="dialog">
+        <button type="button" class="icon-btn icon-only" id="guideBtn" title="Guide & shortcuts" aria-label="Guide" aria-haspopup="dialog">
           <svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5"/><path d="M12 8h.01"/></svg>
-          <span>Guide</span>
         </button>
-        <a class="icon-btn icon-only" href="https://github.com/AnkitPareek-7" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
-          <svg height="15" width="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        </a>
       </div>
     </header>
 
     <main class="board">
       <section class="panel matrix-panel">
         <div class="panel-head">
-          <div class="pager">
+          <div class="pager matrix-pager">
+            <button type="button" class="ctrl-btn start-pager-btn" id="startDateBtn" title="Choose the date you start tracking from" aria-label="Set tracking start date">
+              <small>Start</small>
+              <b id="startDateValue">Set</b>
+            </button>
             <button type="button" class="ctrl-btn sq-btn" id="prevMonthBtn" title="Previous month ({)" aria-label="Previous month">&larr;</button>
             <h2 id="monthLabel" class="month-heading"></h2>
             <button type="button" class="ctrl-btn sq-btn" id="nextMonthBtn" title="Next month (})" aria-label="Next month">&rarr;</button>
@@ -57,9 +68,18 @@
           </div>
           <div class="toolbar">
             <button type="button" class="ctrl-btn" id="anchorBtn" title="Choose the date you start tracking from">Tracking Date</button>
-            <button type="button" class="ctrl-btn" id="modifyBtn" title="Modify routine">Modify</button>
-            <button type="button" class="ctrl-btn danger-outline" id="removeBtn" title="Remove routine">Remove</button>
-            <button type="button" class="primary-btn" id="addRoutineBtn" title="Create a new routine">+ New Routine</button>
+            <button type="button" class="ctrl-btn" id="modifyBtn" title="Modify routine" aria-label="Modify routine">
+              <span class="btn-icon" aria-hidden="true"><svg height="13" width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+              <span class="btn-label">Modify</span>
+            </button>
+            <button type="button" class="ctrl-btn danger-outline" id="removeBtn" title="Remove routine" aria-label="Remove routine">
+              <span class="btn-icon" aria-hidden="true"><svg height="13" width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></span>
+              <span class="btn-label">Remove</span>
+            </button>
+            <button type="button" class="primary-btn" id="addRoutineBtn" title="Create a new routine" aria-label="Create a new routine">
+              <span class="btn-icon" aria-hidden="true"><svg height="14" width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+              <span class="btn-label">+ New Routine</span>
+            </button>
           </div>
         </div>
 
@@ -88,13 +108,16 @@
           <div class="metrics-grid">
             <article class="metric-card" title="Active days completed in the selected week">
               <div class="metric-top">
-                <h2>Week Index</h2>
+                <div class="metric-title-row">
+                  <h2>Week Index</h2>
+                  <span class="metric-title-sep" aria-hidden="true"></span>
+                  <span id="cycleLabel" class="cycle-label"></span>
+                  <span class="cycle-pager">
+                    <button type="button" class="ctrl-btn mini-btn" id="cyclePrevBtn" title="Previous week" aria-label="Previous week">&larr;</button>
+                    <button type="button" class="ctrl-btn mini-btn" id="cycleNextBtn" title="Next week" aria-label="Next week">&rarr;</button>
+                  </span>
+                </div>
                 <strong id="avgPulse" class="metric-avg">&ndash;</strong>
-              </div>
-              <div class="cycle-pager">
-                <button type="button" class="ctrl-btn mini-btn" id="cyclePrevBtn" title="Previous week" aria-label="Previous week">&larr;</button>
-                <span id="cycleLabel" class="cycle-label"></span>
-                <button type="button" class="ctrl-btn mini-btn" id="cycleNextBtn" title="Next week" aria-label="Next week">&rarr;</button>
               </div>
               <div id="pulseChart" class="chart"></div>
             </article>
@@ -186,6 +209,13 @@
     <div class="dialog-box">
       <h2 id="guideTitle">Guide</h2>
       <div class="guide-body">
+        <h3>Menu Options</h3>
+        <ul>
+          <li><strong>Account</strong>: sign in to sync your habits and quests across devices.</li>
+          <li><strong>Style</strong>: pick asset colors, customize checkbox, bar &amp; button styles, and toggle animations.</li>
+          <li><strong>Data</strong>: export/import full JSON backups or CSV history (available when signed out).</li>
+          <li><strong>GitHub</strong>: open the project author's GitHub profile.</li>
+        </ul>
         <h3>Sections</h3>
         <ul>
           <li><strong>Protocols</strong>: one row per routine, one cell per day. Toggling a cell fills it with the routine's asset color. Drag rows by their label (or use the arrows inside <em>Modify</em>) to reorder habits.</li>

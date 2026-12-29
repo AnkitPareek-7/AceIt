@@ -1,4 +1,4 @@
-/* Loads phone or tablet code only on screens that need it. Desktop fetches neither. */
+/* Loads shared phone/tablet UI only on screens that need it. Desktop fetches neither. */
 const PHONE = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
 const TABLET = '(min-width: 601px) and (max-width: 1160px) and (min-height: 501px)';
 
@@ -19,13 +19,21 @@ const tablet = window.matchMedia(TABLET);
 let phoneModule = null;
 
 async function apply() {
-  useCss('phone', phone.matches);
-  useCss('tablet', tablet.matches);
-  if (!phone.matches && !phoneModule) return;
+  const isPhone = phone.matches;
+  const isTablet = tablet.matches && !isPhone;
+  const useCompact = isPhone || isTablet;
+
+  useCss('phone', useCompact);
+  useCss('tablet', isTablet);
+  if (!useCompact && !phoneModule) return;
   try {
     phoneModule ||= import('./phone.js');
     const mod = await phoneModule;
-    if (phone.matches) mod.enable(); else mod.disable();
+    if (useCompact) {
+      mod.enable({ collapsibleStats: isPhone, showYear: isTablet });
+    } else {
+      mod.disable();
+    }
   } catch {
     phoneModule = null; // offline: try again on the next change
   }

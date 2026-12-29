@@ -94,3 +94,42 @@ document.addEventListener('keydown', (e) => {
     jumpFocusToday();
   }
 });
+
+// Unified top-panel Options toggle (opens leftward inside the fixed header bar on all screens)
+const masthead = document.getElementById('masthead');
+const optionsToggleBtn = document.getElementById('optionsToggleBtn');
+const optionsPanel = document.getElementById('headerOptionsPanel');
+
+function setOptionsPanelOpen(open) {
+  if (!masthead || !optionsToggleBtn || !optionsPanel) return;
+  const next = Boolean(open);
+  masthead.classList.toggle('is-options-open', next);
+  optionsPanel.classList.toggle('is-open', next);
+  optionsPanel.setAttribute('aria-hidden', String(!next));
+  optionsPanel.inert = !next;
+  optionsToggleBtn.setAttribute('aria-expanded', String(next));
+}
+
+if (optionsToggleBtn && optionsPanel && masthead) {
+  setOptionsPanelOpen(false);
+  optionsToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOptionsPanelOpen(!optionsPanel.classList.contains('is-open'));
+  });
+  optionsPanel.addEventListener('click', (e) => {
+    if (e.target.closest('button, a')) setOptionsPanelOpen(false);
+  });
+  document.getElementById('guideBtn')?.addEventListener('click', () => setOptionsPanelOpen(false));
+  document.addEventListener('click', (e) => {
+    if (!optionsPanel.classList.contains('is-open')) return;
+    if (masthead.contains(e.target)) return;
+    setOptionsPanelOpen(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('dialog[open]')) return;
+    if (!optionsPanel.classList.contains('is-open')) return;
+    setOptionsPanelOpen(false);
+    optionsToggleBtn.focus();
+  });
+}

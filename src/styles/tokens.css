@@ -7,12 +7,12 @@
   --font-body: 'JetBrains Mono', monospace;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --canvas: #040605;
-  --surface: #090c0b;
-  --surface-raised: #0d1210;
-  --well: #060908;
-  --head-fill: #0c110f;
-  --protocol-head: #060908;
+  --canvas: #080a09;
+  --surface: #0d100f;
+  --surface-raised: #111514;
+  --well: #090c0b;
+  --head-fill: #0e1211;
+  --protocol-head: #090c0b;
 
   --ink: #ecf5f0;
   --ink-soft: #c5d6cc;
@@ -28,7 +28,7 @@
   --emerald-soft: rgba(24, 255, 124, 0.085);
   --emerald-glow: rgba(24, 255, 124, 0.24);
   --emerald-dim: rgba(24, 255, 124, 0.44);
-  --glow-title: rgba(24, 255, 124, 0.14);
+  --glow-title: rgba(24, 255, 124, 0.18);
   --glow-ambient: transparent;
   --glow-secondary: transparent;
   --glow-tertiary: transparent;
@@ -55,11 +55,11 @@
   --danger-text: #140406;
 
   --backdrop: rgba(2, 4, 3, 0.78);
-  --glass-panel: linear-gradient(180deg, rgba(14, 19, 17, 0.80) 0%, rgba(8, 11, 10, 0.74) 100%);
-  --glass-head: linear-gradient(180deg, rgba(20, 26, 23, 0.78) 0%, rgba(11, 15, 13, 0.62) 100%);
-  --glass-well: rgba(4, 7, 6, 0.62);
-  --glass-dialog: linear-gradient(180deg, rgba(14, 19, 17, 0.94), rgba(7, 10, 9, 0.96));
-  --toast-bg: rgba(11, 15, 13, 0.92);
+  --glass-panel: #0d100f;
+  --glass-head: #0e1211;
+  --glass-well: #090c0b;
+  --glass-dialog: #0e1211;
+  --toast-bg: #0e1211;
   --specular: rgba(255, 255, 255, 0.068);
   --well-inset: rgba(0, 0, 0, 0.45);
   --radius-panel: 3px;

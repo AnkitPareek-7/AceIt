@@ -10,12 +10,8 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #09090b;
-  background-image:
-    radial-gradient(ellipse 36% 145px at 9% 0%, var(--glow-title), transparent 72%),
-    linear-gradient(180deg, #2d2e30 0%, #09090b 100%);
-  background-size: 100% 100%, 100% 100%;
-  background-attachment: fixed;
+  background-color: var(--canvas);
+  background-image: none;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 12.5px;
@@ -235,22 +231,28 @@ html[data-theme="prism"] .setup-row {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100vh;
-  padding: 16px 20px 18px;
-  gap: 14px;
-  overflow: hidden;
+  min-height: 100dvh;
+  height: auto;
+  padding: 0;
+  gap: 0;
+  overflow: visible;
 }
 
-/* Masthead */
+/* Fixed top Masthead across all screen sizes */
 .masthead {
   flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 13px;
+  gap: 12px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--rule);
-  position: relative;
+  background: var(--glass-head);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
 }
 
 .masthead::after {
@@ -270,16 +272,19 @@ html[data-theme="prism"] .setup-row {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  max-width: 240px;
+  flex: none;
+  transition: opacity 0.22s ease, max-width 0.28s var(--ease-out), transform 0.24s var(--ease-out);
 }
 
 .masthead-left::before {
   content: '';
   position: absolute;
-  left: -24px;
-  top: -18px;
-  width: 220px;
-  height: 62px;
-  background: radial-gradient(ellipse at 25% 45%, var(--glow-title), transparent 70%);
+  left: -20px;
+  top: -12px;
+  width: 170px;
+  height: 48px;
+  background: radial-gradient(ellipse at 32% 50%, var(--glow-title), transparent 70%);
   pointer-events: none;
   z-index: -1;
 }
@@ -322,6 +327,7 @@ html[data-theme="prism"] .setup-row {
   line-height: 1;
   letter-spacing: -0.045em;
   color: var(--ink);
+  text-shadow: 0 0 18px var(--glow-title);
   white-space: nowrap;
 }
 
@@ -356,8 +362,80 @@ html[data-theme="prism"] .setup-row {
 .masthead-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Inline left-expanding options panel inside the top masthead */
+.header-options-panel {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transform: translateX(10px);
+  pointer-events: none;
+  min-width: 0;
+  transition:
+    grid-template-columns 0.28s var(--ease-out),
+    opacity 0.2s ease,
+    transform 0.28s var(--ease-out);
+}
+
+.header-options-panel.is-open {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.header-options-inner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow: hidden;
+  min-width: 0;
+  padding-right: 0;
+  border-right: 0;
+  scrollbar-width: none;
+  transition: padding-right 0.22s var(--ease-out);
+}
+
+.header-options-panel.is-open .header-options-inner {
+  padding-right: 6px;
+  border-right: 1px solid var(--rule);
+}
+
+.header-options-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.header-options-inner > .icon-btn {
   flex: none;
+}
+
+.options-toggle-btn[aria-expanded="true"] {
+  color: var(--emerald);
+  border-color: color-mix(in srgb, var(--emerald) 55%, rgba(255, 255, 255, 0.24));
+  background: color-mix(in srgb, var(--emerald) 12%, rgba(255, 255, 255, 0.05));
+}
+
+/* Slight dark transparent tint on Sign in button, matching the Start/Date/Today rail */
+html #accountBtn,
+html[data-btn-style] #accountBtn,
+html[data-theme][data-btn-style] #accountBtn {
+  background: rgba(8, 10, 14, 0.28);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html #accountBtn:hover,
+html[data-btn-style] #accountBtn:hover,
+html[data-theme][data-btn-style] #accountBtn:hover {
+  background: rgba(8, 10, 14, 0.42);
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 .icon-btn {
@@ -417,7 +495,9 @@ html[data-theme="prism"] .setup-row {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 356px;
+  align-items: stretch;
   gap: 14px;
+  padding: 14px 20px 18px;
 }
 
 .panel {
@@ -453,8 +533,16 @@ html[data-theme="prism"] .setup-row {
 .matrix-panel::before { left: 0; border-left: 1px solid var(--emerald-dim); }
 .matrix-panel::after { right: 0; border-right: 1px solid var(--emerald-dim); }
 
+.matrix-panel {
+  min-height: calc(100dvh - 86px);
+}
+
 .queue-panel {
   border-top-color: var(--rule-hover);
+  position: sticky;
+  top: 67px;
+  height: calc(100dvh - 86px);
+  max-height: calc(100dvh - 86px);
 }
 
 /* Clean Architectural Pane Header */
@@ -576,11 +664,84 @@ h2 {
   padding: 0 9px;
 }
 
+/* Integrated Start Date button inside the Protocols month pager rail (all screens) */
+.matrix-panel > #anchorNote {
+  display: none !important;
+}
+
+.matrix-panel .toolbar > #anchorBtn {
+  display: none;
+}
+
+html[data-btn-style] .pager .ctrl-btn,
+html[data-theme][data-btn-style] .pager .ctrl-btn {
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-btn-style] .pager .ctrl-btn:hover:not(:disabled),
+html[data-theme][data-btn-style] .pager .ctrl-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--emerald) 14%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.pager .start-pager-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 26px;
+  padding: 0 9px 0 8px;
+  margin-right: 2px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.pager .start-pager-btn small {
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.pager .start-pager-btn b {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--emerald);
+}
+
+.pager .start-pager-btn::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: var(--rule-hover);
+}
+
 .toolbar {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.toolbar .btn-icon {
+  display: none;
+  align-items: center;
+  justify-content: center;
 }
 
 .date-readout {
@@ -806,23 +967,27 @@ form { display: flex; gap: 6px; }
 
 /* Responsive Shell */
 @media (max-width: 1160px) {
-  .shell {
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
-    padding: 14px 14px 32px;
-  }
   .board {
     grid-template-columns: minmax(0, 1fr);
+    padding: 14px 14px 32px;
+  }
+  .masthead {
+    padding: 10px 14px;
+  }
+  .matrix-panel {
+    min-height: 0;
+  }
+  .queue-panel {
+    position: static;
+    height: auto;
+    max-height: none;
   }
 }
 
 @media (max-width: 560px) {
-  .shell { padding: 10px 10px 24px; gap: 10px; }
   .wordmark { font-size: 21px; }
   .brand-tagline { font-size: 8.5px; letter-spacing: 0.1em; }
-  .icon-btn span:not(.btn-swatch) { display: none; }
-  .icon-btn { width: 30px; padding: 0; }
+  .icon-btn.icon-only { width: 30px; padding: 0; }
 }
 
 .num-up {
