@@ -406,12 +406,15 @@ function renderCharts(c, celebrate = false) {
   const endKey = keyOf(c.end);
   const todayKey = keyOf(todayDate());
 
+  // Days that haven't happened yet don't count, and today only counts once it's done.
+  const upTo = (to) => (to < todayDate() ? to : todayDate());
+
   drawChart('pulseChart', 'avgPulse', routines.map((r, i) =>
-    build(r, i, rangeStats(r, weekFrom, weekTo, startKey(r)), weekEnd, weekFrom, weekTo)
+    build(r, i, rangeStats(r, weekFrom, upTo(weekTo), startKey(r), todayKey), weekEnd, weekFrom, weekTo)
   ), celebrate);
 
   drawChart('monthChart', 'avgMonth', routines.map((r, i) =>
-    build(r, i, rangeStats(r, monthFrom, monthTo, startKey(r)), monthEnd, monthFrom, monthTo)
+    build(r, i, rangeStats(r, monthFrom, upTo(monthTo), startKey(r), todayKey), monthEnd, monthFrom, monthTo)
   ), celebrate);
 
   drawChart('streakChart', 'avgStreak', routines.map((r, i) => {

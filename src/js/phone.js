@@ -20,6 +20,10 @@ let mobileTabs = null;
 let observer = null;
 let activeTab = 'habits';
 let swipeStart = null;
+let statsToggle = null;
+const shortScreen = window.matchMedia('(max-height: 700px)');
+const narrowScreen = window.matchMedia('(max-width: 1000px)'); // three stats cards don't fit side by side
+const applyStatsLayout = () => configureStats(isPhone || narrowScreen.matches);
 let pressAt = null;
 let month = '';
 let end = 0; // last day shown in the seven-day strip
@@ -150,27 +154,25 @@ function render() {
     text.append(titleRow);
     head.append(text);
 
-    const source = today ? row.cells[today - 1].firstElementChild : null;
-    if (source) {
-      const { btn, value, done, isCheck } = proxy(source, 'today-btn-big', name, 'today');
-      let caption = done ? '✓ Done' : 'Mark';
-      if (!isCheck) {
-        const counting = source.dataset.kind === 'count';
-        const amount = goal ? `${value || 0}/${goal}` : value || '0';
-        caption = counting ? `${amount}  +` : value ? amount : 'Log';
-      }
-      if (source.disabled) caption = 'Rest';
-      btn.textContent = caption;
-      head.append(btn);
-    }
-
     const strip = make('div', 'day-strip');
+    // Today's chip is wider and doubles as the mark button.
+    strip.style.gridTemplateColumns = shown.map((d) => `minmax(0, ${d === today ? 1.8 : 1}fr)`).join(' ');
     shown.forEach((d) => {
       const th = heads[d - 1];
       const cell = row.cells[d - 1].firstElementChild;
-      const { btn, value, done } = proxy(cell, 'day-chip', name, `${mon} ${d}`);
-      btn.classList.toggle('is-today', d === today);
-      btn.append(make('small', '', th.querySelector('.dw').textContent), make('b', '', value || (done ? '✓' : String(d))));
+      const { btn, value, done, isCheck } = proxy(cell, 'day-chip', name, `${mon} ${d}`);
+      let top = th.querySelector('.dw').textContent;
+      let main = value || (done ? '✓' : String(d));
+      if (d === today) {
+        btn.classList.add('is-today');
+        top = '';
+        if (cell.disabled) main = 'Rest';
+        else if (isCheck) main = done ? 'Done' : 'Mark';
+        else if (cell.dataset.kind === 'count') main = `${goal ? `${value || 0}/${goal}` : value || 0} +`;
+        else main = value || 'Log';
+      }
+      if (top) btn.append(make('small', '', top));
+      btn.append(make('b', '', main));
       strip.append(btn);
     });
 
@@ -278,7 +280,7 @@ function showCard(index) {
   switcher?.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
 }
 
-/* Phone shows one stats card with a switcher above it; tablet shows all three. */
+/* Phones and narrow tablets show one stats card with a switcher; wider tablets show all three. */
 function configureStats(oneAtATime) {
   const strip = document.querySelector('.metrics-strip');
   const grid = document.querySelector('.metrics-grid');
@@ -286,7 +288,9 @@ function configureStats(oneAtATime) {
 
   if (!oneAtATime) {
     switcher?.remove();
-    switcher = null;
+    statsToggle?.remove();
+    switcher = statsToggle = null;
+    setStatsOpen(false);
     delete grid.dataset.card;
     return;
   }
@@ -300,8 +304,25 @@ function configureStats(oneAtATime) {
     btn.addEventListener('click', () => showCard(i));
     switcher.append(btn);
   });
-  strip.prepend(switcher);
+  statsToggle = make('button', 'stats-toggle');
+  statsToggle.type = 'button';
+  statsToggle.addEventListener('click', () => setStatsOpen(statsToggle.getAttribute('aria-expanded') !== 'true'));
+  strip.prepend(statsToggle, switcher);
   showCard(0);
+  applyScreenHeight();
+}
+
+function setStatsOpen(open) {
+  document.querySelector('.matrix-panel')?.classList.toggle('is-stats-open', open);
+  if (!statsToggle) return;
+  statsToggle.setAttribute('aria-expanded', String(open));
+  statsToggle.textContent = open ? 'Hide stats ▴' : 'Show stats ▾';
+}
+
+/* Stats stay on screen, except on short screens where they fold away. */
+function applyScreenHeight() {
+  document.querySelector('.matrix-panel')?.classList.toggle('is-short', Boolean(statsToggle) && isPhone && shortScreen.matches);
+  setStatsOpen(false);
 }
 
 function setTab(tab) {
@@ -342,24 +363,45 @@ function buildMobileChrome() {
   setTab(activeTab);
 }
 
-/* Swipe left for Quests, right for Habits (phone only). */
+/* Swipe left for Quests, right for Habits (phone only). The cards follow the finger. */
 function onSwipeStart(e) {
   const t = e.touches[0];
-  swipeStart = e.touches.length === 1 && !e.target.closest('input, textarea, select, dialog')
-    ? { x: t.clientX, y: t.clientY, time: Date.now() }
+  swipeStart = isPhone && e.touches.length === 1 && !e.target.closest('input, textarea, select, dialog')
+    ? { x: t.clientX, y: t.clientY, time: Date.now(), dragging: false }
     : null;
 }
 
+function onSwipeMove(e) {
+  if (!swipeStart) return;
+  const dx = e.touches[0].clientX - swipeStart.x;
+  const dy = e.touches[0].clientY - swipeStart.y;
+  if (!swipeStart.dragging) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { swipeStart = null; return; } // vertical scroll
+    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    swipeStart.dragging = true;
+    cancelHold();
+  }
+  const board = e.currentTarget;
+  const drag = activeTab === 'habits' ? Math.min(0, dx) : Math.max(0, dx);
+  board.classList.add('is-dragging');
+  board.style.setProperty('--drag', `${drag}px`);
+}
+
+function endDrag() {
+  const board = document.querySelector('.board');
+  board?.classList.remove('is-dragging');
+  board?.style.removeProperty('--drag');
+}
+
 function onSwipeEnd(e) {
-  if (!swipeStart || !isPhone) return;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - swipeStart.x;
-  const dy = t.clientY - swipeStart.y;
-  const quick = Date.now() - swipeStart.time < 700;
+  const start = swipeStart;
   swipeStart = null;
-  if (!quick || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const tab = dx < 0 ? 'quests' : 'habits';
-  if (tab !== activeTab) setTab(tab);
+  endDrag();
+  if (!start?.dragging || e.type === 'touchcancel') return;
+  const dx = e.changedTouches[0].clientX - start.x;
+  const flick = Date.now() - start.time < 300 && Math.abs(dx) > 40;
+  if (!flick && Math.abs(dx) < window.innerWidth * 0.3) return;
+  setTab(dx < 0 ? 'quests' : 'habits');
 }
 
 export function enable(options = {}) {
@@ -372,7 +414,7 @@ export function enable(options = {}) {
     if (isPhone !== nextPhone) {
       isPhone = nextPhone;
       buildMobileChrome();
-      configureStats(isPhone);
+      applyStatsLayout();
     }
     if (yearChanged) queueRender();
     return;
@@ -391,11 +433,15 @@ export function enable(options = {}) {
     panelHead.insertBefore(navSlot, toolbar);
   }
 
-  configureStats(isPhone);
+  applyStatsLayout();
+  narrowScreen.addEventListener('change', applyStatsLayout);
 
   const board = document.querySelector('.board');
   board.addEventListener('touchstart', onSwipeStart, { passive: true });
+  board.addEventListener('touchmove', onSwipeMove, { passive: true });
   board.addEventListener('touchend', onSwipeEnd, { passive: true });
+  board.addEventListener('touchcancel', onSwipeEnd, { passive: true });
+  shortScreen.addEventListener('change', applyScreenHeight);
 
   view = make('div', 'habit-view');
   view.addEventListener('click', onClick);
@@ -427,7 +473,12 @@ export function disable() {
   configureStats(false);
   mobileTabs?.remove();
   document.querySelector('.board')?.removeEventListener('touchstart', onSwipeStart);
+  document.querySelector('.board')?.removeEventListener('touchmove', onSwipeMove);
   document.querySelector('.board')?.removeEventListener('touchend', onSwipeEnd);
+  document.querySelector('.board')?.removeEventListener('touchcancel', onSwipeEnd);
+  shortScreen.removeEventListener('change', applyScreenHeight);
+  narrowScreen.removeEventListener('change', applyStatsLayout);
+  endDrag();
   view = navSlot = mobileTabs = null;
   const board = document.querySelector('.board');
   if (board) delete board.dataset.tab;

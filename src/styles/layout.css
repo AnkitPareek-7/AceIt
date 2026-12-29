@@ -1015,3 +1015,19 @@ form { display: flex; gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .term-cursor { animation: none; }
 }
+
+/* Tracking start button: asset-colour text, no fill; the dark shadow keeps it readable over the header glow */
+html .pager .start-pager-btn,
+html[data-theme][data-btn-style] .pager .start-pager-btn,
+html[data-theme][data-btn-style] .week-nav .start-nav-btn {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html .pager .start-pager-btn small,
+html .pager .start-pager-btn b,
+html .week-nav .start-nav-btn small,
+html .week-nav .start-nav-btn b {
+  color: var(--emerald);
+  text-shadow: 0 0 2px #000, 0 0 5px rgba(0, 0, 0, 0.9), 0 1px 1px #000;
+}

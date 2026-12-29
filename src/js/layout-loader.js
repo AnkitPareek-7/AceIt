@@ -1,6 +1,7 @@
 /* Loads shared phone/tablet UI only on screens that need it. Desktop fetches neither. */
 const PHONE = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
-const TABLET = '(min-width: 601px) and (max-width: 1160px) and (min-height: 501px)';
+const TABLET = '(min-width: 601px) and (max-width: 1160px) and (min-height: 501px), ' +
+  '(pointer: coarse) and (min-width: 601px) and (max-width: 1366px) and (min-height: 501px)'; // touch tablets in landscape
 
 const links = {};
 function useCss(name, on) {

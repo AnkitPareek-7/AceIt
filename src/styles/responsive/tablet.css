@@ -89,9 +89,9 @@ html[data-btn-style] .matrix-panel .toolbar > button {
   border-radius: 8px;
 }
 
-/* One habit card per row on tablet */
+/* As many habit cards per row as fit at a comfortable width, so they never stretch */
 .habit-view {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
   gap: 10px;
 }
 
@@ -111,7 +111,7 @@ html[data-btn-style] .matrix-panel .toolbar > button {
   gap: 5px;
 }
 .board .bars {
-  height: 64px;
+  height: clamp(100px, 13dvh, 150px);
 }
 .board .metric-avg {
   font-size: 25px;
@@ -134,8 +134,16 @@ html[data-btn-style] .matrix-panel .toolbar > button {
 
 /* Keep internal scrolling inside cards & single habit per row on landscape tablets */
 @media (orientation: landscape) {
-  .habit-view { grid-template-columns: minmax(0, 1fr); }
   .board > .panel { overflow: hidden; }
   .matrix-panel .matrix-stage,
   .queue-panel .queue-scroll { flex: 1; overflow-y: auto; }
+}
+
+/* Narrow tablets: one full-width stats card with a switcher, so numbers don't collide */
+@media (max-width: 1000px) {
+  .board .metrics-grid { grid-template-columns: minmax(0, 1fr); }
+  .board .metrics-grid > .metric-card { grid-area: 1 / 1; }
+  .metrics-grid[data-card="0"] .metric-card:not(:nth-child(1)),
+  .metrics-grid[data-card="1"] .metric-card:not(:nth-child(2)),
+  .metrics-grid[data-card="2"] .metric-card:not(:nth-child(3)) { visibility: hidden; }
 }
