@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="src/styles/focus-list.css" />
   <link rel="stylesheet" href="src/styles/overlays.css" />
   <link rel="stylesheet" href="src/styles/custom-styles.css" />
+  <link rel="stylesheet" href="src/styles/schedule.css" />
   <script type="module" src="src/js/layout-loader.js"></script>
 </head>
 <body>
@@ -147,6 +148,10 @@
 
       <section class="panel queue-panel">
         <div class="panel-head">
+          <div class="side-switch" role="group" aria-label="Side panel">
+            <button type="button" data-side="quests">Quests</button>
+            <button type="button" data-side="schedule">Schedule</button>
+          </div>
           <h2>Daily Quests</h2>
           <div class="pager">
             <button type="button" class="ctrl-btn sq-btn" id="focusPrevBtn" title="Previous date ([)" aria-label="Previous date">&larr;</button>
@@ -206,6 +211,36 @@
           </aside>
         </div>
       </section>
+
+      <section class="panel schedule-panel">
+        <div class="panel-head">
+          <div class="side-switch" role="group" aria-label="Side panel">
+            <button type="button" data-side="quests">Quests</button>
+            <button type="button" data-side="schedule">Schedule</button>
+          </div>
+          <h2>Schedule</h2>
+          <div class="pager">
+            <button type="button" class="ctrl-btn sq-btn" id="schedulePrevBtn" title="Previous date" aria-label="Previous date">&larr;</button>
+            <span class="sch-date">
+              <button type="button" class="date-readout" id="scheduleDateBtn" title="Pick a date" aria-label="Pick a date"><span id="scheduleDateLabel"></span></button>
+              <input type="date" id="scheduleDateInput" tabindex="-1" aria-hidden="true" />
+            </span>
+            <button type="button" class="ctrl-btn sq-btn" id="scheduleNextBtn" title="Next date" aria-label="Next date">&rarr;</button>
+            <button type="button" class="ctrl-btn today-btn" id="scheduleTodayBtn" title="Jump to today (T)">Today</button>
+          </div>
+        </div>
+        <p id="scheduleStatus" class="sch-status" role="status" hidden></p>
+        <form id="scheduleForm" class="sch-form">
+          <label>From <input type="time" id="scheduleStart" required /></label>
+          <label>To <input type="time" id="scheduleEnd" title="Optional" /></label>
+          <input id="scheduleText" placeholder="Add to schedule…" maxlength="60" aria-label="What is planned" required />
+          <button type="submit" class="primary-btn" id="scheduleSubmit">Add</button>
+          <button type="button" class="ctrl-btn" id="scheduleCancel" hidden>Cancel edit</button>
+        </form>
+        <div class="queue-scroll">
+          <ul id="scheduleList" class="focus-list"></ul>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -224,7 +259,8 @@
         <ul>
           <li><strong>Protocols</strong>: one row per routine, one cell per day. Toggling a cell fills it with the routine's asset color. Drag rows by their label (or use the arrows inside <em>Modify</em>) to reorder habits.</li>
           <li><strong>New, Modify &amp; Remove</strong>: set a routine label (up to 30 chars), active weekdays, custom <strong>asset color</strong> (or Auto), and <strong>type</strong>: <em>Simple</em> (checkbox), <em>Count</em> (click to +1, Shift/right-click to &minus;1), or <em>Measure</em> (log a numeric value with a unit and optional daily goal).</li>
-          <li><strong>Tracking Date</strong>: set an overall start date. Earlier cells stay dimmed and all three metrics count forward from that day.</li>
+          <li><strong>Tracking Date</strong>: set one date for all habits, or a separate date per habit (from the Start button, <em>New Routine</em> or <em>Modify</em>). Earlier cells stay locked, and streaks and all three metrics count from each habit's date.</li>
+          <li><strong>Schedule</strong>: plan timed blocks for today or any upcoming date, then tick them off. On today, the current and next blocks are marked. Swipe to the third page on a phone, use the Schedule tab on a tablet, or the Quests | Schedule switch on a laptop.</li>
           <li><strong>Daily Quests</strong>: past dates open read-only (click <em>Edit</em> to modify); future dates let you click <em>Plan Future Quest</em> to schedule ahead. Prefix with <code>!</code> for high or <code>~</code> for low priority, and carry unfinished items forward with one click.</li>
           <li><strong>Streaks</strong>: compact active-day streak tags appear beside each routine's cadence code (hover to see your best streak).</li>
           <li><strong>Style &amp; Customization</strong>: open <em>Style</em> to switch themes (<em>Dark</em>, <em>Ace</em>), choose an asset color (save up to <strong>8 custom colors</strong>), customize <strong>checkbox</strong>, <strong>bar</strong>, and <strong>button</strong> styles, and toggle animations.</li>
@@ -311,6 +347,12 @@
         <div id="editDays" class="day-picker"></div>
         <p id="editHint" class="day-hint" aria-live="polite"></p>
       </fieldset>
+      <div id="editTrackWrap" class="dialog-field">
+        <label for="editTrack">Tracking Date</label>
+        <input type="date" id="editTrack" />
+        <p id="editTrackHint" class="day-hint"></p>
+        <button type="button" class="ctrl-btn track-clear" id="editTrackClear" hidden>Use combined date</button>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="ctrl-btn" id="routineCancel">Cancel</button>
         <button type="submit" class="primary-btn" id="routineOk">Apply</button>
@@ -361,6 +403,10 @@
         <div id="newDays" class="day-picker"></div>
         <p id="newHint" class="day-hint" aria-live="polite"></p>
       </fieldset>
+      <label class="dialog-field" for="newTrack">
+        Tracking Date
+        <input type="date" id="newTrack" required />
+      </label>
       <div class="dialog-actions">
         <button type="button" class="ctrl-btn" id="newCancel">Cancel</button>
         <button type="submit" class="primary-btn">Create</button>
@@ -388,7 +434,11 @@
   <dialog id="anchorDialog" class="dialog" aria-labelledby="anchorTitle">
     <form id="anchorForm" class="dialog-box">
       <h2 id="anchorTitle">Set Tracking Date</h2>
-      <p class="dialog-note">Choose a unified start date. Cells before it stay locked and all three metrics count forward from it across every routine.</p>
+      <label class="dialog-field" for="anchorTarget">
+        Apply To
+        <select id="anchorTarget"></select>
+      </label>
+      <p id="anchorScopeNote" class="dialog-note"></p>
       <p id="anchorCurrentInfo" class="dialog-note anchor-current-note" role="status"></p>
       <label class="dialog-field" for="anchorInput">
         Start Date
@@ -491,7 +541,7 @@
   <dialog id="dataDialog" class="dialog" aria-labelledby="dataTitle">
     <div class="dialog-box">
       <h2 id="dataTitle">Data Backup &amp; Export</h2>
-      <p class="dialog-note">Save your routines, quests, tracking date, and display preferences locally as JSON, restore from a backup, or export routines to CSV.</p>
+      <p class="dialog-note">Save your routines, quests, schedule, tracking dates, and display preferences locally as JSON, restore from a backup, or export routines to CSV.</p>
       <p id="dataStatus" class="data-status" role="status" hidden></p>
       <div class="data-actions">
         <button type="button" class="primary-btn" id="exportJsonBtn">Export JSON</button>
