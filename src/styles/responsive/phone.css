@@ -96,8 +96,12 @@ html .header-options-inner > .icon-btn span {
   gap: 0;
 }
 
-.board[data-tab="habits"] .queue-panel { display: none; }
-.board[data-tab="quests"] .matrix-panel { display: none; }
+.board[data-tab="habits"] .queue-panel,
+.board[data-tab="habits"] .schedule-panel,
+.board[data-tab="quests"] .matrix-panel,
+.board[data-tab="quests"] .schedule-panel,
+.board[data-tab="schedule"] .matrix-panel,
+.board[data-tab="schedule"] .queue-panel { display: none; }
 
 .board > .panel {
   flex: 1;
@@ -118,7 +122,10 @@ html .header-options-inner > .icon-btn span {
 .queue-panel > .focus-carry-bar,
 .queue-panel > .entry-form,
 .queue-panel > .queue-scroll,
-.queue-panel > .summary-block {
+.queue-panel > .summary-block,
+.schedule-panel > .sch-status,
+.schedule-panel > .sch-form,
+.schedule-panel > .queue-scroll {
   margin-left: 10px;
   margin-right: 10px;
 }
@@ -147,8 +154,9 @@ html .header-options-inner > .icon-btn span {
   padding-bottom: 4px;
 }
 
-/* Internal scrolling inside the Quests card */
-.queue-panel .queue-scroll {
+/* Internal scrolling inside the Quests and Schedule cards */
+.queue-panel .queue-scroll,
+.schedule-panel .queue-scroll {
   flex: 1;
   min-height: 0;
   max-height: none;
@@ -163,7 +171,7 @@ html .header-options-inner > .icon-btn span {
   position: relative;
   z-index: 25;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 5px 12px calc(6px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
@@ -226,7 +234,9 @@ html .header-options-inner > .icon-btn span {
 .week-nav-slot[hidden] { display: none; }
 
 /* Daily Quests date bar: fixed columns so arrows, date and Today can't overlap */
-.queue-panel .panel-head .pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px auto; width: 100%; align-items: center; }
+.queue-panel .panel-head .pager,
+.schedule-panel .panel-head .pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px auto; width: 100%; align-items: center; }
+.schedule-panel > .queue-scroll { margin-bottom: 10px; }
 .board .pager .month-heading, .board .pager .date-readout { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
 .board .pager .sq-btn { width: 36px; min-width: 0; padding: 0; }
 
@@ -722,13 +732,18 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
     transition: transform 0.34s var(--ease-out), visibility 0s linear 0.34s;
   }
   .board[data-tab="habits"] > .matrix-panel,
-  .board[data-tab="quests"] > .queue-panel {
+  .board[data-tab="quests"] > .queue-panel,
+  .board[data-tab="schedule"] > .schedule-panel {
     visibility: visible;
     transform: translateX(var(--drag));
     transition: transform 0.34s var(--ease-out);
   }
-  .board[data-tab="habits"] > .queue-panel { transform: translateX(calc(100% + 16px + var(--drag))); }
-  .board[data-tab="quests"] > .matrix-panel { transform: translateX(calc(-100% - 16px + var(--drag))); }
+  .board[data-tab="habits"] > .queue-panel,
+  .board[data-tab="quests"] > .schedule-panel { transform: translateX(calc(100% + 16px + var(--drag))); }
+  .board[data-tab="habits"] > .schedule-panel { transform: translateX(calc(200% + 32px + var(--drag))); }
+  .board[data-tab="quests"] > .matrix-panel,
+  .board[data-tab="schedule"] > .queue-panel { transform: translateX(calc(-100% - 16px + var(--drag))); }
+  .board[data-tab="schedule"] > .matrix-panel { transform: translateX(calc(-200% - 32px + var(--drag))); }
   .board.is-dragging > .panel { visibility: visible; transition: none; }
 
   /* Show Stats Toggle Button preference only on phones */
@@ -783,9 +798,11 @@ html[data-theme][data-btn-style] .week-nav .ctrl-btn:active:not(:disabled) {
 @media (orientation: landscape) {
   .habit-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .board > .queue-panel,
+  .board > .schedule-panel,
   .board > .matrix-panel.is-stats-open { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .matrix-panel.is-stats-open .matrix-stage,
-  .queue-panel .queue-scroll { flex: none; overflow-y: visible; }
+  .queue-panel .queue-scroll,
+  .schedule-panel .queue-scroll { flex: none; overflow-y: visible; }
 }
 
 .board .bar span,

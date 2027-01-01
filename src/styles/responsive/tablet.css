@@ -43,7 +43,10 @@ html[data-btn-style] .header-options-inner > .icon-btn {
 .queue-panel > .focus-carry-bar,
 .queue-panel > .entry-form,
 .queue-panel > .queue-scroll,
-.queue-panel > .summary-block {
+.queue-panel > .summary-block,
+.schedule-panel > .sch-status,
+.schedule-panel > .sch-form,
+.schedule-panel > .queue-scroll {
   margin-left: 12px;
   margin-right: 12px;
 }
@@ -170,7 +173,8 @@ html[data-btn-style] .matrix-panel .toolbar > button {
 @media (orientation: landscape) {
   .board > .panel { overflow: hidden; }
   .matrix-panel .matrix-stage,
-  .queue-panel .queue-scroll { flex: 1; overflow-y: auto; }
+  .queue-panel .queue-scroll,
+  .schedule-panel .queue-scroll { flex: 1; overflow-y: auto; }
 }
 
 /* Narrow tablets: one full-width stats card with a switcher, so numbers don't collide */
