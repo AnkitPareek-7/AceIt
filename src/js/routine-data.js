@@ -48,6 +48,7 @@ export function makeRoutine(name, days, opts = {}) {
     routine.goal = cleanGoal(opts.goal);
     routine.values = {};
   }
+  if (isRealDate(opts.track)) routine.track = opts.track;
   return routine;
 }
 
@@ -90,6 +91,7 @@ export function repairRoutines(data) {
       routine.goal = cleanGoal(raw.goal);
       routine.values = values;
     }
+    if (isRealDate(raw.track)) routine.track = raw.track;
     list.push(routine);
   }
   return list;

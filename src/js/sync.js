@@ -1,12 +1,12 @@
 /* Cloud sync + sign-in. The app still reads and writes localStorage exactly as before;
-   this file copies those six keys to Supabase and back. */
-import { $, ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY } from './config.js';
+   this file copies those seven keys to Supabase and back. */
+import { $, ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY, SCHEDULE_KEY } from './config.js';
 import { lsGet, lsRemove, lsSet, onStorageWrite } from './storage.js';
 import { mergeRaw } from './merge.js';
 import { initEmailCode } from './email-code.js';
 import { GOOGLE_LOGIN, SUPABASE_KEY, SUPABASE_URL } from './supabase-config.js';
 
-const KEYS = [ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY];
+const KEYS = [ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY, SCHEDULE_KEY]; // schedule last: see the 23514 case below
 const TABLE = 'user_data';
 const OWNER_KEY = 'aceit.sync.owner'; // whose data is in this browser
 const BASE_KEY = 'aceit.sync.base';   // copy of the data as of the last sync
@@ -53,8 +53,8 @@ function wipeLocal() {
   lsRemove(OWNER_KEY);
 }
 
-// Habits, quests or a tracking date. A changed theme alone isn't worth asking about.
-const hasRecords = (read) => !!read(ANCHOR_KEY) || [ROUTINES_KEY, FOCUS_KEY].some((key) => {
+// Habits, quests, a schedule or a tracking date. A changed theme alone isn't worth asking about.
+const hasRecords = (read) => !!read(ANCHOR_KEY) || [ROUTINES_KEY, FOCUS_KEY, SCHEDULE_KEY].some((key) => {
   try { return Object.keys(JSON.parse(read(key)) || {}).length > 0; } catch { return false; }
 });
 
@@ -153,6 +153,7 @@ async function syncOnce() {
 
   // Step 2: upload what the cloud is missing. `revision` stops us overwriting a newer save.
   let conflict = false;
+  let blocked = false;
   for (const { key, value, row } of uploads) {
     const query = row
       ? db.from(TABLE).update({ value, revision: row.revision + 1 })
@@ -160,13 +161,15 @@ async function syncOnce() {
       : db.from(TABLE).insert({ user_id: uid, key, value });
     const { data, error: writeError } = await query.select('key');
     if (user?.id !== uid) return false;
+    // The database still has the old list of allowed keys: keep syncing everything else.
+    if (writeError?.code === '23514' && key === SCHEDULE_KEY) { blocked = true; continue; }
     if (writeError && writeError.code !== '23505') throw writeError;
     if (writeError || !data.length) { conflict = true; continue; }
     base[key] = value;
     lsSet(BASE_KEY, JSON.stringify(base));
   }
   if (conflict) return 'retry';
-  return true;
+  return blocked ? 'blocked' : true;
 }
 
 // One sync at a time, across all tabs of this browser.
@@ -178,6 +181,7 @@ function syncNow() {
       let result = 'retry';
       for (let i = 0; i < 3 && result === 'retry'; i++) result = await syncOnce();
       if (result === true) setStatus(`Saved to cloud at ${new Date().toLocaleTimeString()}`);
+      else if (result === 'blocked') setStatus('Schedule is saved on this device only. Run the new supabase/schema.sql to sync it.', true);
       else if (result === 'cancelled') setStatus('Sign-in cancelled. Your browser data is unchanged.');
       else setStatus('Changes waiting to sync.');
       return result === true;

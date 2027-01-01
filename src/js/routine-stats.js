@@ -3,12 +3,17 @@ import { keyOf } from './config.js';
 
 const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
-export const startOf = (routine, anchorDate) => anchorDate || routine.start;
+/* A habit's own tracking date wins, then the combined date. Cells before it are locked. */
+export const lockOf = (routine, anchorDate) => routine.track || anchorDate || null;
+
+/* Where statistics start counting. With no tracking date at all: the habit's first day. */
+export const startOf = (routine, anchorDate) => lockOf(routine, anchorDate) || routine.start;
 
 export function cellState(routine, date, anchorDate, today) {
   const key = keyOf(date);
   if (date > today) return 'future';
-  if (anchorDate && key < anchorDate) return 'locked';
+  const lock = lockOf(routine, anchorDate);
+  if (lock && key < lock) return 'locked';
   if (!routine.days.includes(date.getDay())) return routine.done[key] ? 'extra' : 'rest';
   return 'open';
 }

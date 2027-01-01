@@ -6,7 +6,7 @@ import {
 import {
   cleanGoal, cleanUnit, fitDays, loadAnchorDate, loadRoutines, makeRoutine, saveAnchorDate, saveRoutines, sortDays
 } from './routine-data.js';
-import { cellState, rangeStats, startOf, streakStats } from './routine-stats.js';
+import { cellState, lockOf, rangeStats, startOf, streakStats } from './routine-stats.js';
 import { getSavedColors } from './accent.js';
 import { animateStatNumber, showUndo, triggerAnim } from './feedback.js';
 
@@ -132,34 +132,33 @@ function calendar() {
 
 const dayKey = (c, day) => `${c.y}-${pad(c.m + 1)}-${pad(day)}`;
 
+/* What the Start buttons show: one date when every habit agrees, otherwise "Mixed". */
+function trackingSummary() {
+  const locks = [...new Set(routines.map((r) => lockOf(r, anchorDate)))];
+  if (locks.length > 1) return { text: 'Mixed', short: 'Mixed', info: 'Habits have different tracking dates.' };
+  const date = locks.length ? locks[0] : anchorDate;
+  if (!date) return { text: '', short: 'Set', info: 'No tracking date set yet.' };
+  return {
+    text: longDate(date),
+    short: longDate(date).replace(/,\s*\d{4}$/, '').trim(),
+    info: `Tracking from ${longDate(date)}.`
+  };
+}
+
 function renderAnchorNote() {
   const note = $('anchorNote');
-  if (!anchorDate) {
-    note.hidden = true;
-    note.textContent = '';
-  } else {
-    note.hidden = false;
-    note.textContent = `Start: ${longDate(anchorDate)}`;
-  }
+  const sum = trackingSummary();
+  note.hidden = !sum.text;
+  note.textContent = sum.text ? `Start: ${sum.text}` : '';
   const startBtn = $('startDateBtn');
   const startVal = $('startDateValue');
-  if (startVal) {
-    startVal.textContent = anchorDate ? longDate(anchorDate).replace(/,\s*\d{4}$/, '').trim() : 'Set';
-  }
-  const currentInfo = $('anchorCurrentInfo');
-  if (currentInfo) {
-    currentInfo.textContent = anchorDate
-      ? `Current tracking from ${longDate(anchorDate)}.`
-      : 'No tracking start date set yet.';
-  }
+  if (startVal) startVal.textContent = sum.short;
   if (startBtn) {
-    startBtn.title = anchorDate ? `Tracking start date: ${longDate(anchorDate)}` : 'Choose the date you start tracking from';
-    startBtn.setAttribute('aria-label', anchorDate ? `Current tracking from ${longDate(anchorDate)}` : 'Set tracking start date');
+    startBtn.title = sum.info;
+    startBtn.setAttribute('aria-label', `${sum.info} Change tracking date`);
   }
   const stepText = $('emptyTrackStatus');
-  if (stepText) {
-    stepText.textContent = anchorDate ? `Start: ${longDate(anchorDate)}` : 'Set your tracking day';
-  }
+  if (stepText) stepText.textContent = sum.text ? `Start: ${sum.text}` : 'Set your tracking day';
 }
 
 function syncScrollHint() {
@@ -201,8 +200,12 @@ function renderMatrix(c) {
   grid += '</tr><tr class="r-day">' + days.map((d) => {
     const name = DAY_NAMES[new Date(c.y, c.m, d).getDay()];
     const key = dayKey(c, d);
-    const cls = [wstart(d), d === c.today ? 'today' : '', anchorDate && key < anchorDate ? 'before' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
-    const title = key === anchorDate ? `${name}: tracking date` : name;
+    // A day header is dimmed only when no habit is being tracked yet on that day.
+    const locks = routines.map((r) => lockOf(r, anchorDate));
+    const before = locks.length > 0 && locks.every((l) => l && key < l);
+    const isStart = locks.includes(key);
+    const cls = [wstart(d), d === c.today ? 'today' : '', before ? 'before' : '', isStart ? 'tstart' : ''].filter(Boolean).join(' ');
+    const title = isStart ? `${name}: tracking date` : name;
     return `<th class="${cls}" title="${title}" aria-label="${title} ${d}"><span class="dn">${pad(d)}</span><span class="dw" aria-hidden="true">${name[0]}</span></th>`;
   }).join('') + '</tr>';
 
@@ -216,7 +219,7 @@ function renderMatrix(c) {
     } else if (r.type === 'count') {
       unitTag = `<span class="unit-meta" title="Count habit${r.goal ? ` · target ${fmtNum(r.goal)}` : ''}">${r.goal ? `${fmtNum(r.goal)}x` : '&times;'}</span><span class="meta-sep" aria-hidden="true">·</span>`;
     }
-    return `<tr class="r-row" data-idx="${i}" draggable="true" style="--c:${colorOf(r, i)}"><td class="name" title="Drag to reorder"><div class="name-row"><span class="drag-grip" aria-hidden="true">⋮⋮</span><span class="tag">${esc(r.name)}</span><span class="name-meta">${unitTag}<span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" data-streak="${st.current}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
+    return `<tr class="r-row" data-idx="${i}" draggable="true" style="--c:${colorOf(r, i)}"><td class="name" title="${lockOf(r, anchorDate) ? `Tracking from ${longDate(lockOf(r, anchorDate))}. ` : ''}Drag to reorder"><div class="name-row"><span class="drag-grip" aria-hidden="true">⋮⋮</span><span class="tag">${esc(r.name)}</span><span class="name-meta">${unitTag}<span class="streak-meta${st.current === 0 ? ' is-zero' : ''}" data-streak-id="${r.id}" data-streak="${st.current}" title="${sTitle}">${st.current}d</span><span class="meta-sep" aria-hidden="true">·</span><span class="goal-meta"${partial ? ` title="${r.days.map(abbr).join(', ')}"` : ''}>${partial ? r.days.map(letter).join('') : '7D'}</span></span></div></td></tr>`;
   }).join('');
 
   prog += routines.map((r, i) => {
@@ -236,7 +239,7 @@ function renderMatrix(c) {
       const state = cellState(r, new Date(c.y, c.m, d), anchorDate, today);
       const off = state === 'locked' || state === 'future' || state === 'rest';
       const missed = state === 'open' && key < todayKey && key >= startKey && !r.done[key];
-      const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === anchorDate ? 'tstart' : ''].filter(Boolean).join(' ');
+      const cls = [wstart(d), d === c.today ? 'today-col' : '', state === 'rest' ? 'rest' : '', state === 'locked' ? 'locked' : '', key === lockOf(r, anchorDate) ? 'tstart' : ''].filter(Boolean).join(' ');
 
       if (r.type === 'count') {
         const val = Math.round(r.values?.[key] || 0);
@@ -443,6 +446,7 @@ const measureDialog = $('measureDialog');
 let editMode = 'modify';
 let selectedIndex = 0;
 let activeMeasure = null;
+let editTrack = { value: '', cleared: false };
 
 function renderRoutineRadioList() {
   const modify = editMode === 'modify';
@@ -469,7 +473,19 @@ function syncEditFields() {
     editPicker.set(r.days);
     editType.set(r.type, r.unit || '', r.goal || null);
     editColor.set(r.color || null);
+    editTrack = { value: startOf(r, anchorDate), cleared: false };
+    $('editTrack').value = editTrack.value;
+    syncEditTrackHint(r);
   }
+}
+
+function syncEditTrackHint(r) {
+  const own = !!r.track && !editTrack.cleared;
+  $('editTrackHint').textContent = own
+    ? 'This habit has its own tracking date.'
+    : anchorDate ? `Following the combined date (${longDate(anchorDate)}).` : 'Counting from the day this habit began.';
+  $('editTrackClear').hidden = !own;
+  $('editTrackClear').textContent = anchorDate ? 'Use combined date' : 'Remove own date';
 }
 
 function openEditDialog(mode) {
@@ -481,7 +497,7 @@ function openEditDialog(mode) {
   $('routineDialogEmpty').textContent = `No routines to ${modify ? 'modify' : 'remove'}.`;
   $('routineDialogEmpty').hidden = !empty;
   $('routineList').hidden = empty;
-  $('editNameWrap').hidden = $('editTypeWrap').hidden = $('editColorWrap').hidden = $('editCadenceWrap').hidden = $('editDaysWrap').hidden = empty || !modify;
+  $('editNameWrap').hidden = $('editTypeWrap').hidden = $('editColorWrap').hidden = $('editCadenceWrap').hidden = $('editDaysWrap').hidden = $('editTrackWrap').hidden = empty || !modify;
   if (empty || !modify) $('editMeasureWrap').hidden = true;
   $('editName').required = modify;
   $('editUnit').required = modify && !empty && routines[0]?.type === 'measure';
@@ -768,19 +784,59 @@ export function initRoutines() {
     newType.set('simple', '', null);
     newColor.set(null);
     newPicker.set(WEEK_ORDER);
+    $('newTrack').value = keyOf(todayDate());
     newDialog.showModal();
     $('newName').focus();
   };
+  /* "All habits" edits the combined date; picking one habit edits only that habit's date. */
+  const trackTarget = () => routines.find((r) => r.id === $('anchorTarget').value) || null;
+  const fillTrackDialog = () => {
+    const r = trackTarget();
+    const current = r ? lockOf(r, anchorDate) : anchorDate;
+    $('anchorInput').value = current || (r ? r.start : keyOf(todayDate()));
+    $('anchorReset').hidden = r ? !r.track : !(anchorDate || routines.some((x) => x.track));
+    $('anchorReset').textContent = r ? (anchorDate ? 'Use combined' : 'Remove own date') : 'Reset';
+    $('anchorCurrentInfo').textContent = r
+      ? (r.track ? `Own date: ${longDate(r.track)}.` : anchorDate ? `Follows the combined date: ${longDate(anchorDate)}.` : 'No tracking date set yet.')
+      : trackingSummary().info;
+    $('anchorScopeNote').textContent = r
+      ? `Only "${r.name}" changes. Earlier days are locked and left out of its statistics.`
+      : 'One date for every habit. It replaces any individual dates.';
+  };
   const openTrackDialog = () => {
-    $('anchorInput').value = anchorDate || keyOf(todayDate());
-    $('anchorReset').hidden = !anchorDate;
-    const currentInfo = $('anchorCurrentInfo');
-    if (currentInfo) {
-      currentInfo.textContent = anchorDate
-        ? `Current tracking from ${longDate(anchorDate)}.`
-        : 'No tracking start date set yet.';
-    }
+    $('anchorTarget').innerHTML = '<option value="">All habits (combined)</option>' + routines.map((r) => {
+      const lock = lockOf(r, anchorDate);
+      return `<option value="${r.id}">${esc(r.name)}${lock ? ` · ${longDate(lock)}` : ''}</option>`;
+    }).join('');
+    fillTrackDialog();
     anchorDialog.showModal();
+  };
+
+  /* Apply a date (or null to clear) to the chosen target, with Undo. */
+  const applyTracking = (value) => {
+    const r = trackTarget();
+    const before = { anchor: anchorDate, own: new Map(routines.map((x) => [x.id, x.track])) };
+    if (r) {
+      if (value) r.track = value;
+      else delete r.track;
+    } else {
+      anchorDate = value;
+      saveAnchorDate(value);
+      routines.forEach((x) => { delete x.track; });
+    }
+    saveRoutines(routines);
+    renderAll();
+    anchorDialog.close();
+    showUndo(r ? `Tracking date updated for "${r.name}"` : 'Tracking date updated for all habits', () => {
+      anchorDate = before.anchor;
+      saveAnchorDate(anchorDate);
+      routines.forEach((x) => {
+        if (before.own.get(x.id)) x.track = before.own.get(x.id);
+        else delete x.track;
+      });
+      saveRoutines(routines);
+      renderAll();
+    });
   };
 
   $('addRoutineBtn').addEventListener('click', openNewDialog);
@@ -798,7 +854,9 @@ export function initRoutines() {
       : type === 'count'
         ? (cleanGoal($('newGoal').value) ? Math.max(1, Math.round(cleanGoal($('newGoal').value))) : null)
         : null;
-    routines.push(makeRoutine(name, newPicker.get(), { type, unit, goal, color: newColor.get() }));
+    const track = $('newTrack').value;
+    if (!isRealDate(track)) { $('newTrack').focus(); return; }
+    routines.push(makeRoutine(name, newPicker.get(), { type, unit, goal, color: newColor.get(), track }));
     saveRoutines(routines);
     renderAll();
     newDialog.close();
@@ -816,20 +874,21 @@ export function initRoutines() {
   $('emptyTrackBtn').addEventListener('click', openTrackDialog);
   $('anchorCancel').addEventListener('click', () => anchorDialog.close());
   $('anchorNow').addEventListener('click', () => { $('anchorInput').value = keyOf(todayDate()); });
-  $('anchorReset').addEventListener('click', () => {
-    anchorDate = null;
-    saveAnchorDate(null);
-    renderAll();
-    anchorDialog.close();
-  });
+  $('anchorTarget').addEventListener('change', fillTrackDialog);
+  $('anchorReset').addEventListener('click', () => applyTracking(null));
   $('anchorForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const value = $('anchorInput').value;
     if (!isRealDate(value)) { $('anchorInput').focus(); return; }
-    anchorDate = value;
-    saveAnchorDate(value);
-    renderAll();
-    anchorDialog.close();
+    applyTracking(value);
+  });
+
+  $('editTrackClear').addEventListener('click', () => {
+    const r = routines[selectedIndex];
+    if (!r) return;
+    editTrack = { value: anchorDate || r.start, cleared: true };
+    $('editTrack').value = editTrack.value;
+    syncEditTrackHint(r);
   });
 
   $('modifyBtn').addEventListener('click', () => openEditDialog('modify'));
@@ -869,6 +928,10 @@ export function initRoutines() {
         : type === 'count'
           ? (cleanGoal($('editGoal').value) ? Math.max(1, Math.round(cleanGoal($('editGoal').value))) : null)
           : null;
+      // Only pin a date to this habit if the person changed it.
+      const track = $('editTrack').value;
+      if (isRealDate(track) && track !== editTrack.value) r.track = track;
+      else if (editTrack.cleared) delete r.track;
       r.name = name;
       r.days = sortDays(editPicker.get());
       r.color = editColor.get();

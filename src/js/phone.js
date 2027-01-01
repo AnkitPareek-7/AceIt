@@ -3,9 +3,11 @@
    Tablet: bottom Habits/Quests tabs. The month table stays in the page (hidden).
    Cards read from it and forward taps to it, so saving, streaks and sync keep working. */
 const CARDS = ['Week', 'Month', 'Consistency'];
+const TABS = ['habits', 'quests', 'schedule']; // left to right
 const $ = (id) => document.getElementById(id);
 
 const ICONS = {
+  schedule: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>',
   habits: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5l2 2 5-5"/></svg>',
   quests: '<svg height="15" width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6l1 1 2-2"/><path d="M4 12l1 1 2-2"/><circle cx="5.5" cy="18" r="1"/></svg>',
   flame: '<svg class="habit-streak-icon" height="10" width="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5 2c.3 3.2-1.8 5.2-2.9 7-.5.9-.9 2-.8 3 .1.5.4 1 .8 1.2-.2-.9.1-1.9.8-2.6.1 1.6 1 2.7 1.9 3.6.9.9 1.6 2 1.6 3.4 0 2.1-1.6 3.9-3.9 4.2-3.4.4-6.3-2.1-6.5-5.5-.2-3.3 1.7-6.1 4-8.4C9.4 6 11.4 4.1 12.5 2Zm2.3 5.2c2.5 2 4.7 5.2 4.7 8.4 0 3.6-2.9 6.4-6.6 6.4a6.4 6.4 0 0 1-1.2-.1c2-.6 3.6-2.4 3.6-4.7 0-1.9-.9-3.3-2-4.4-.6-.6-1.1-1.2-1.4-2 .9-.3 2.1-1.6 2.9-3.6Z"/></svg>'
@@ -196,7 +198,7 @@ function render() {
       if (d === today) {
         btn.classList.add('is-today');
         top = '';
-        if (cell.disabled) main = 'Rest';
+        if (cell.disabled) main = row.cells[d - 1].classList.contains('locked') ? 'Later' : 'Rest';
         else if (isCheck) main = done ? 'Done' : 'Mark';
         else if (cell.dataset.kind === 'count') main = `${goal ? `${value || 0}/${goal}` : value || 0} +`;
         else main = value || 'Log';
@@ -390,7 +392,7 @@ function applyStatsTogglePref() {
 }
 
 function setTab(tab) {
-  activeTab = tab === 'quests' ? 'quests' : 'habits';
+  activeTab = TABS.includes(tab) ? tab : 'habits';
   const board = document.querySelector('.board');
   if (board) board.dataset.tab = activeTab;
   if (mobileTabs) {
@@ -409,7 +411,8 @@ function buildMobileChrome() {
   mobileTabs.setAttribute('aria-label', 'Switch section');
   [
     ['habits', 'Habits', ICONS.habits],
-    ['quests', 'Quests', ICONS.quests]
+    ['quests', 'Quests', ICONS.quests],
+    ['schedule', 'Schedule', ICONS.schedule]
   ].forEach(([tab, label, icon]) => {
     const btn = make('button', isPhone ? 'page-dot' : 'mobile-tab-btn');
     btn.type = 'button';
@@ -427,7 +430,7 @@ function buildMobileChrome() {
   setTab(activeTab);
 }
 
-/* Swipe left for Quests, right for Habits (phone only). The cards follow the finger. */
+/* Swipe between Habits, Quests and Schedule (phone only). The cards follow the finger. */
 function onSwipeStart(e) {
   const t = e.touches[0];
   swipeStart = isPhone && e.touches.length === 1 && !e.target.closest('input, textarea, select, dialog')
@@ -446,7 +449,8 @@ function onSwipeMove(e) {
     cancelHold();
   }
   const board = e.currentTarget;
-  const drag = activeTab === 'habits' ? Math.min(0, dx) : Math.max(0, dx);
+  const at = TABS.indexOf(activeTab);
+  const drag = at === 0 ? Math.min(0, dx) : at === TABS.length - 1 ? Math.max(0, dx) : dx;
   board.classList.add('is-dragging');
   board.style.setProperty('--drag', `${drag}px`);
 }
@@ -465,7 +469,8 @@ function onSwipeEnd(e) {
   const dx = e.changedTouches[0].clientX - start.x;
   const flick = Date.now() - start.time < 300 && Math.abs(dx) > 40;
   if (!flick && Math.abs(dx) < window.innerWidth * 0.3) return;
-  setTab(dx < 0 ? 'quests' : 'habits');
+  const next = TABS.indexOf(activeTab) + (dx < 0 ? 1 : -1);
+  setTab(TABS[Math.max(0, Math.min(TABS.length - 1, next))]);
 }
 
 export function enable(options = {}) {

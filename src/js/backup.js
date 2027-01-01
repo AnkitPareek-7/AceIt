@@ -1,6 +1,6 @@
 /* JSON backup/restore and CSV export for routines, quests & display settings */
 import {
-  $, ACCENT_KEY, DEFAULT_ACCENT, FOCUS_KEY, HEX_RE, SAVED_COLORS_KEY, WEEK, isRealDate, keyOf, todayDate
+  $, ACCENT_KEY, DEFAULT_ACCENT, FOCUS_KEY, HEX_RE, SAVED_COLORS_KEY, SCHEDULE_KEY, WEEK, isRealDate, keyOf, todayDate
 } from './config.js';
 import { lsGet, lsSet } from './storage.js';
 import { loadAnchorDate, loadRoutines, repairRoutines, saveAnchorDate, saveRoutines } from './routine-data.js';
@@ -8,6 +8,7 @@ import { startOf, streakStats } from './routine-stats.js';
 import { loadPrefs, savePrefs } from './prefs.js';
 import { getSavedColors, repairSavedColors } from './accent.js';
 import { showNotice } from './feedback.js';
+import { loadSchedule, repairSchedule } from './schedule.js';
 
 function downloadFile(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
@@ -107,7 +108,8 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
       quests: repairFocusStore(parseFocusRaw()) || {},
       accent: lsGet(ACCENT_KEY) || DEFAULT_ACCENT,
       savedColors: getSavedColors(),
-      prefs: loadPrefs()
+      prefs: loadPrefs(),
+      schedule: loadSchedule()
     };
     const stamp = keyOf(todayDate());
     downloadFile(`aceit-backup-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
@@ -146,7 +148,7 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
         setStatus('Invalid backup file format.', true);
         return;
       }
-      const hasKnownField = ['routines', 'quests', 'anchorDate', 'accent', 'savedColors', 'prefs'].some((k) => k in data);
+      const hasKnownField = ['routines', 'quests', 'anchorDate', 'accent', 'savedColors', 'prefs', 'schedule'].some((k) => k in data);
       if (!hasKnownField) {
         setStatus('No recognizable AceIt data found in file.', true);
         return;
@@ -185,6 +187,11 @@ export function initBackup({ repairFocusStore, onDataRestored }) {
 
       if ('prefs' in data && data.prefs && typeof data.prefs === 'object') {
         savePrefs(data.prefs);
+      }
+
+      if ('schedule' in data) {
+        const fixedSchedule = repairSchedule(data.schedule);
+        if (fixedSchedule !== null) lsSet(SCHEDULE_KEY, JSON.stringify(fixedSchedule));
       }
 
       if (onDataRestored) onDataRestored();

@@ -1,5 +1,5 @@
 /* Entry point: boot modules, handle midnight rollover, keyboard shortcuts & cross-tab sync */
-import { ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY, todayDate } from './config.js';
+import { ACCENT_KEY, ANCHOR_KEY, FOCUS_KEY, PREFS_KEY, ROUTINES_KEY, SAVED_COLORS_KEY, SCHEDULE_KEY, todayDate } from './config.js';
 import { initAccent, refreshAccent, syncAccentFromStorage } from './accent.js';
 import { initPrefs, syncPrefsFromStorage } from './prefs.js';
 import { initBackup } from './backup.js';
@@ -10,12 +10,14 @@ import { initRoutines, jumpMonthToday, onRoutinesDayRollover, stepMonth, syncRou
 import {
   focusQuestPrompt, initFocusList, jumpFocusToday, onFocusDayRollover, repairFocusStore, stepFocusDay, syncFocusFromStorage
 } from './focus-list.js';
+import { initSchedule, jumpScheduleToday, onScheduleDayRollover, showSide, syncScheduleFromStorage } from './schedule.js';
 import './guide.js';
 
 initPrefs(() => refreshAccent());
 initAccent();
 initRoutines();
 initFocusList();
+initSchedule();
 initAccount(); // validation first, then initSync below
 
 function syncAllFromStorage() {
@@ -23,6 +25,7 @@ function syncAllFromStorage() {
   syncAccentFromStorage();
   syncRoutinesFromStorage();
   syncFocusFromStorage();
+  syncScheduleFromStorage();
 }
 
 initBackup({
@@ -46,6 +49,7 @@ function checkNewDay() {
   lastToday = today;
   onRoutinesDayRollover(today, monthDelta);
   onFocusDayRollover(dayDelta);
+  onScheduleDayRollover(dayDelta);
 }
 
 setInterval(checkNewDay, 30000);
@@ -53,7 +57,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.addEventListener('focus', checkNewDay);
 
 window.addEventListener('storage', (e) => {
-  if (e.key !== null && ![ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY].includes(e.key)) return;
+  if (e.key !== null && ![ROUTINES_KEY, FOCUS_KEY, ANCHOR_KEY, ACCENT_KEY, SAVED_COLORS_KEY, PREFS_KEY, SCHEDULE_KEY].includes(e.key)) return;
   hideToast();
   syncAllFromStorage();
 });
@@ -75,6 +79,7 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key === '/') {
     e.preventDefault();
+    showSide('quests');
     focusQuestPrompt();
   } else if (e.key === '[') {
     e.preventDefault();
@@ -92,6 +97,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     jumpMonthToday();
     jumpFocusToday();
+    jumpScheduleToday();
   }
 });
 

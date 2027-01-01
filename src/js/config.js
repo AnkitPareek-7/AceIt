@@ -7,6 +7,7 @@ export const ANCHOR_KEY = 'evolve.trackStart';
 export const ACCENT_KEY = 'aceit.accent';
 export const SAVED_COLORS_KEY = 'aceit.savedColors';
 export const PREFS_KEY = 'aceit.prefs';
+export const SCHEDULE_KEY = 'aceit.schedule';
 export const MAX_SAVED_COLORS = 8;
 
 export const DEFAULT_ACCENT = '#18ff7c';
