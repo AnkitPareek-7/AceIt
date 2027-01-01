@@ -3,12 +3,18 @@ create table if not exists public.user_data (
   user_id    uuid        not null references auth.users (id) on delete cascade,
   key        text        not null check (key in (
                'evolve.v1', 'evolve.todos', 'evolve.trackStart',
-               'aceit.accent', 'aceit.savedColors', 'aceit.prefs')),
+               'aceit.accent', 'aceit.savedColors', 'aceit.prefs', 'aceit.schedule')),
   value      text        check (value is null or length(value) <= 2000000),
   revision   bigint      not null default 1,
   updated_at timestamptz not null default now(),
   primary key (user_id, key)
 );
+
+-- Existing projects: widen the allowed keys (safe to run again).
+alter table public.user_data drop constraint if exists user_data_key_check;
+alter table public.user_data add constraint user_data_key_check check (key in (
+  'evolve.v1', 'evolve.todos', 'evolve.trackStart',
+  'aceit.accent', 'aceit.savedColors', 'aceit.prefs', 'aceit.schedule'));
 
 -- Row Level Security: each signed-in user can only touch their own rows.
 alter table public.user_data enable row level security;
